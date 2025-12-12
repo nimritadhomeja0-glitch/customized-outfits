@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Enhanced Wardrobe Moodboard (Design → Order)</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<script src="clothes.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+
+  :root
+  { --sidebar:#fff;
+     --panel:#f7f3eb; 
+     --accent:#111; 
+  }
+
+  body{ 
+    margin:0; 
+    font-family:'Poppins',sans-serif; 
+    display:flex; 
+    height:100vh; 
+    background:#faf7f2; 
+    color:#222;
+   }
+  .sidebar{
+    width:300px; 
+    background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(250,248,245,0.95));
+    border-right:1px solid rgba(0,0,0,0.04);
+    padding:18px;
+    box-sizing:border-box;
+    overflow:auto;
+    box-shadow: 8px 16px 40px rgba(20,20,20,0.04);
+    backdrop-filter: blur(6px);
+  }
+  .sidebar h2{ 
+    margin:0 0 8px; 
+    font-size:20px; 
+  }
+  .hint{ 
+    font-size:13px; 
+    color:var(--muted); 
+    margin-top:6px; 
+  }
+  .controls{ 
+    display:flex; 
+    gap:8px; 
+    flex-wrap:wrap; 
+    margin-bottom:10px;
+  }
+  .controls select, .controls button{ 
+    padding:8px 10px; 
+    border-radius:10px;
+    border:1px solid rgba(0,0,0,0.06);
+    background: white;
+    cursor:pointer;
+    font-size:13px;
+    box-shadow: 0 2px 6px rgba(15,15,15,0.03);
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .controls select:focus, .controls button:focus{ 
+    outline:none; 
+    transform:translateY(-1px); 
+    box-shadow: 0 6px 18px rgba(15,15,15,0.06); 
+  }
+  .items{ display:flex;
+     gap:10px; 
+     flex-wrap:wrap;
+      margin-top:10px;
+    }
+  .item{ 
+    width:96px;
+     height:96px;
+      border-radius:8px; 
+      background-size:cover;
+       background-position:center;
+      border:1px solid #ddd;
+      cursor:grab; 
+      box-shadow:0 1px 0 rgba(0,0,0,0.03);
+     }
+  .canvas-area{ flex:1; 
+    display:flex; 
+    flex-direction:column; 
+     padding:18px;
+     box-sizing:border-box;
+  }
+  .canvas-header{ 
+    padding:10px;
+     background:transparent;
+     border-bottom:1px solid #e6e0d7; 
+     display:flex; 
+     justify-content:space-between; 
+     align-items:center; 
+     gap:10px;
+    }
+  #canvas{ 
+    position:relative;
+    flex:1;
+    background: linear-gradient(180deg,#fff 0%, var(--panel) 100%);
+    overflow:hidden;
+    border-radius:14px;
+    border: 1px solid rgba(0,0,0,0.04);
+    box-shadow: 0 18px 40px rgba(12,12,12,0.06);
+    padding:18px;
+  }
+  .draggable{ 
+    position:absolute; 
+    width:140px; 
+    cursor:grab; 
+    user-select:none;
+   }
+  .draggable img{ width:100%;
+     display:block; 
+     pointer-events:none; 
+    }
+  .resize-handle{ 
+      width:12px;
+      height:12px; 
+      background:white;
+      border:2px solid black; 
+      position:absolute;
+      bottom:-6px; right:-6px; 
+      cursor:se-resize; 
+      border-radius:3px; 
+      display:none; 
+      opacity:0;
+      transition:opacity .15s;
+    }
+  .draggable:hover .resize-handle{ 
+    display:block;
+     opacity:1; 
+    }
+  button.primary{ 
+     background: linear-gradient(180deg,var(--accent), #222);
+    color:white;
+    border:none;
+    padding:9px 14px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:600;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    transition: transform .12s ease, box-shadow .12s ease;
+   }
+  button.primary:hover{ 
+    transform:translateY(-2px); 
+    box-shadow: 0 18px 36px rgba(0,0,0,0.14); 
+  }
+
+  .right-panel { 
+    width: 300px; 
+    background: #fff; 
+    border-left: 1px solid #eee; 
+    padding: 12px; 
+    box-sizing: border-box; 
+    overflow: auto; 
+    display: none; /* Hide by default */
+    
+  }
+  .saved-list{ display:flex; 
+    flex-direction:column;
+     gap:10px; 
+    margin-top:10px;
+  }
+  .saved-card{ display:flex; 
+    gap:10px; 
+    align-items:center;
+     border:1px solid #eee; 
+     padding:8px; 
+     border-radius:8px;
+    }
+  .saved-thumb{
+  width:130px;
+  height:110px;
+  background:#ddd;
+  border-radius:12px;
+  background-size:cover;
+  background-position:center;
+}
+  .small-btn{ padding:6px 8px;
+     border-radius:6px;
+      border:1px solid #ccc;
+       background:white; 
+       cursor:pointer; 
+      }
+  .cart-list{ margin-top:10px;
+     font-size:14px;
+    }
+  .mood-info{ font-size:13px;
+     color:#555;
+      margin-top:8px;}
+  .hint{ font-size:12px;
+     color:#666; 
+     margin-top:6px;
+    }
+
+/* Modal styles */
+#modalBackdrop{ position:fixed; 
+  inset:0; 
+  background:rgba(0,0,0,0.45);
+   display:none;
+    align-items:center;
+     justify-content:center;
+      z-index:99999; }
+#modal{ width:420px;
+   max-width:92%;
+    background:white;
+     border-radius:10px; 
+     box-shadow:0 8px 30px rgba(0,0,0,0.3); 
+     overflow:hidden; 
+    }
+#modal .mhead{ padding:14px 16px; 
+  font-weight:600; 
+  border-bottom:1px solid #eee; 
+  display:flex; 
+  justify-content:space-between; 
+  align-items:center;
+}
+#modal .mbody{ padding:12px 16px; 
+  font-size:14px; 
+  color:#333; 
+  display:flex;
+   gap:12px; 
+   align-items:flex-start;}
+#modal .mbody img{ width:120px; 
+  height:90px; 
+  object-fit:cover; 
+  border-radius:8px; 
+  background:#f3f2f1; }
+#modal .mfoot{ 
+  padding:12px 16px;
+   border-top:1px solid #eee;
+    display:flex; 
+  justify-content:flex-end; 
+  gap:8px; }
+#modal .mmsg{ 
+  flex:1; 
+  white-space:normal;
+ }
+#modal button{ 
+  padding:8px 12px; 
+  border-radius:8px;
+   cursor:pointer; 
+  border:1px solid #ddd;
+   background:white; }
+#modal button.confirm{ 
+  background:var(--accent); 
+  color:white; 
+  border:none; }
+#modal .small-muted{ 
+  font-size:12px; 
+  color:#666; 
+  margin-top:6px; }
+
+</style>
+</head>
+<body>
+
+<!-- LEFT SIDEBAR -->
+<div class="sidebar">
+  <h2>Wardrobe Items</h2>
+
+  <p class="hint">Drag items into the canvas to design.Save outfit (image + items).</p>
+
+  <div class="controls">
+    <select id="seasonSelect" title="Season">
+      <option value="All">All seasons</option>
+      <option value="Spring">🌸Spring</option>
+      <option value="Summer">☀️Summer</option>
+      <option value="Autumn">🍂Autumn</option>
+      <option value="Winter">❄️Winter</option>
+    </select>
+
+    <button id="resetCanvas" class="small-btn">Clear Canvas</button>
+  </div>
+
+  <div class="items" id="sidebarItems"></div>
+</div>
+
+<!-- CENTER CANVAS -->
+<div class="canvas-area">
+  <div class="canvas-header">
+    <div style="display:flex; gap:8px; align-items:center;">
+      <h3 style="margin:0;">Moodboard Canvas</h3>
+      <div class="mood-info" id="currentMoodInfo" style="margin-left:10px;">Season: <strong id="currentSeason">All</strong></div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button id="saveBtn" class="primary">Save Outfit</button>
+      <button id="exportBtn" class="small-btn">Export PNG</button>
+    </div>
+  </div>
+
+  <div id="canvas" aria-label="moodboard-canvas" style="position:relative;"></div>
+</div>
+
+<!-- RIGHT PANEL: Saved Outfits & Cart -->
+<div class="right-panel">
+  <h3 style="margin:0;">Saved Outfits</h3>
+  <div class="saved-list" id="savedList"></div>
+
+  <h3 style="margin-top:16px;">Cart (preview)</h3>
+  <div class="cart-list" id="cartList"><small>No items in cart.</small></div>
+</div>
+
+<!-- CUSTOM MODAL -->
+<div id="modalBackdrop" role="dialog" aria-modal="true" aria-hidden="true">
+  <div id="modal" role="document" aria-labelledby="modalTitle">
+    <div class="mhead"><div id="modalTitle">Modal</div><button id="modalClose" title="Close" style="background:none;border:none;font-size:18px;line-height:1;cursor:pointer;">✕</button></div>
+    <div class="mbody">
+      <div class="mmsg" id="modalMessage">Message</div>
+      <img id="modalThumb" src="" alt="" style="display:none;">
+    </div>
+    <div class="mfoot">
+      <button id="modalCancel">Cancel</button>
+      <button id="modalConfirm" class="confirm">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Get season from URL parameter
+
+/* --------- SAFE FALLBACK FOR REMOVED MOOD UI --------- */
+const moodSelect = { value: 'Any' }; // keeps legacy references from crashing
+
+if (typeof ALLIMAGES === 'undefined') {
+  var ALLIMAGES = [
+    { category: 'Summer', src: ['https://i.imgur.com/2XbK0Qz.jpg'] },
+    { category: 'Summer', src: ['https://i.imgur.com/Gw7Z5pK.jpg'] },
+    { category: 'Winter', src: ['https://i.imgur.com/q3wW1qf.jpg'] },
+    { category: 'Winter', src: ['https://i.imgur.com/Wl5ZJbY.jpg'] },
+    { category: 'Autumn', src: ['https://i.imgur.com/NrHqg7n.jpg'] },
+    { category: 'Spring', src: ['https://i.imgur.com/7y1wQ3X.jpg'] },
+    { category: 'Spring', src: ['https://i.imgur.com/3kVb3cZ.jpg'] },
+  ];
+}
+
+/* ---------- App state ---------- */
+const sidebar = document.getElementById('sidebarItems');
+const canvas = document.getElementById('canvas');
+const seasonSelect = document.getElementById('seasonSelect');
+
+const savedList = document.getElementById('savedList');
+const cartList = document.getElementById('cartList');
+const currentSeason = document.getElementById('currentSeason');
+// ensure currentMood exists (some builds removed the element)
+let currentMood = document.getElementById('currentMood');
+if(!currentMood){ currentMood = document.createElement('span'); currentMood.id='currentMood'; currentMood.style.display='none'; document.body.appendChild(currentMood); }
+
+let zCounter = 1; // ensure new items on top
+
+/* ---------- Utilities ---------- */
+function basename(url){ try{ return url.split('/').pop().split('?')[0]; }catch(e){ return url; } }
+function uid(prefix='id'){ return prefix+'_'+Math.random().toString(36).slice(2,9); }
+
+/* ---------- SIMPLE MODAL API (returns Promise<boolean>) ---------- */
+const modalBackdrop = document.getElementById('modalBackdrop');
+const modalTitle = document.getElementById('modalTitle');
+const modalMessage = document.getElementById('modalMessage');
+const modalThumb = document.getElementById('modalThumb');
+const modalConfirm = document.getElementById('modalConfirm');
+const modalCancel = document.getElementById('modalCancel');
+const modalClose = document.getElementById('modalClose');
+
+function openModal({ title='Confirm', message='', thumb=null, confirmText='OK', cancelText='Cancel', showCancel=true } = {}) {
+  return new Promise((resolve)=>{
+    modalTitle.textContent = title;
+    modalMessage.textContent = message;
+    if(thumb){ modalThumb.src = thumb; modalThumb.style.display = 'block'; } else { modalThumb.style.display = 'none'; }
+    modalConfirm.textContent = confirmText;
+    modalCancel.textContent = cancelText;
+    modalCancel.style.display = showCancel ? 'inline-block' : 'none';
+    modalBackdrop.style.display = 'flex';
+    modalBackdrop.setAttribute('aria-hidden','false');
+
+    function cleanup(){
+      modalBackdrop.style.display='none';
+      modalBackdrop.setAttribute('aria-hidden','true');
+      modalConfirm.removeEventListener('click', onConfirm);
+      modalCancel.removeEventListener('click', onCancel);
+      modalClose.removeEventListener('click', onCancel);
+    }
+    function onConfirm(){ cleanup(); resolve(true); }
+    function onCancel(){ cleanup(); resolve(false); }
+
+    modalConfirm.addEventListener('click', onConfirm);
+    modalCancel.addEventListener('click', onCancel);
+    modalClose.addEventListener('click', onCancel);
+  });
+}
+
+/* SMALL HELPERS FOR ALERT/INFO (no cancel) */
+function openAlert({ title='Info', message='', thumb=null, okText='OK' } = {}) {
+  return openModal({ title, message, thumb, confirmText: okText, showCancel:false });
+}
+
+/* ---------- PRICE LOOKUP + PREVIEW MODAL ---------- */
+// Determine price (PKR) for a given image src. If ALLIMAGES contains a price use it, otherwise
+// create a deterministic pseudo-price based on the filename so the same src gets the same price.
+function getPriceForSrc(src){
+  try{
+    if(window.ALLIMAGES && Array.isArray(ALLIMAGES)){
+      for(const obj of ALLIMAGES){
+        const list = Array.isArray(obj.src) ? obj.src : [obj.src];
+        if(list.includes(src)){
+          if(obj.price) return Number(obj.price);
+          // support parallel price array if provided as obj.prices (optional)
+          if(obj.prices && Array.isArray(obj.prices)){
+            const idx = list.indexOf(src);
+            if(idx >= 0 && obj.prices[idx]) return Number(obj.prices[idx]);
+          }
+        }
+      }
+    }
+    // fallback deterministic price: hash basename -> range 1500..6000 PKR
+    const name = (src||'').split('/').pop() || src || '';
+    let h = 0;
+    for(let i=0;i<name.length;i++){ h = (h<<5) - h + name.charCodeAt(i); h |= 0; }
+    const min = 1500, max = 6000;
+    const val = Math.abs(h) % (max - min + 1) + min;
+    return val;
+  }catch(e){
+    return 2500;
+  }
+}
+
+// Custom preview modal that shows each item's thumbnail and price and total (PKR).
+function openPreviewModal({ title='Preview', items = [], thumb = null, confirmText='Add to Cart', cancelText='Cancel' } = {}) {
+  return new Promise((resolve)=>{
+    modalTitle.textContent = title;
+    // build HTML for items (small list)
+    const parts = [];
+    let total = 0;
+    parts.push('<div style="max-height:220px; overflow:auto; padding-right:8px;">');
+    items.forEach(it=>{
+      const price = Number(it.price || getPriceForSrc(it.src) || 0);
+      total += price;
+      parts.push(`<div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+        <img src="${it.src}" style="width:64px;height:48px;object-fit:cover;border-radius:6px;border:1px solid #eee" alt="" />
+        <div style="flex:1;">
+          <div style="font-weight:600;">${escapeHtml(it.title||basename(it.src))}</div>
+          <div style="font-size:12px;color:#666;">Price: ${price.toLocaleString('en-PK')} PKR</div>
+        </div>
+      </div>`);
+    });
+    parts.push('</div>');
+    parts.push(`<div style="border-top:1px solid #eee;padding-top:10px;margin-top:6px;font-weight:700;">Total: ${total.toLocaleString('en-PK')} PKR</div>`);
+    modalMessage.innerHTML = parts.join('');
+    if(thumb){ modalThumb.src = thumb; modalThumb.style.display = 'block'; } else { modalThumb.style.display = 'none'; }
+    modalConfirm.textContent = confirmText;
+    modalCancel.textContent = cancelText;
+    modalCancel.style.display = 'inline-block';
+    modalBackdrop.style.display = 'flex';
+    modalBackdrop.setAttribute('aria-hidden','false');
+
+    function cleanup(){
+      modalBackdrop.style.display='none';
+      modalBackdrop.setAttribute('aria-hidden','true');
+      modalConfirm.removeEventListener('click', onConfirm);
+      modalCancel.removeEventListener('click', onCancel);
+      modalClose.removeEventListener('click', onCancel);
+      // clear html
+      modalMessage.innerHTML = '';
+    }
+    function onConfirm(){ cleanup(); resolve(true); }
+    function onCancel(){ cleanup(); resolve(false); }
+
+    modalConfirm.addEventListener('click', onConfirm);
+    modalCancel.addEventListener('click', onCancel);
+    modalClose.addEventListener('click', onCancel);
+  });
+}
+
+// small helper to escape HTML in item titles
+function escapeHtml(str){ return String(str||'').replace(/[&<>"']/g, s=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s])); }
+
+/* ---------- Load sidebar items ---------- */
+function createSidebarItem(src, season){
+  const div = document.createElement('div');
+  div.className = 'item';
+  div.draggable = true;
+  div.style.backgroundImage = `url(${src})`;
+  div.title = `${basename(src)} • ${season||'season'}`;
+
+  div.addEventListener('dragstart', (e)=>{
+    e.dataTransfer.setData('text/plain', src);
+  });
+
+  sidebar.appendChild(div);
+}
+
+function loadAllItems(){
+  sidebar.innerHTML = '';
+  ALLIMAGES.forEach(obj=>{
+    (Array.isArray(obj.src)? obj.src : [obj.src]).forEach(s=>{
+      createSidebarItem(s, obj.category);
+    });
+  });
+}
+
+/* ---------- Canvas drop handler ---------- */
+canvas.addEventListener('dragover', e=> e.preventDefault());
+canvas.addEventListener('drop', e=>{
+  e.preventDefault();
+  const src = e.dataTransfer.getData('text/plain');
+  if(!src) return;
+  const rect = canvas.getBoundingClientRect();
+
+  const wrapper = document.createElement('div');
+  wrapper.className = 'draggable';
+  wrapper.dataset.src = src;
+  wrapper.style.left = (e.clientX - rect.left - 70) + 'px';
+  wrapper.style.top  = (e.clientY - rect.top - 70) + 'px';
+  wrapper.style.width = '140px';
+  wrapper.style.zIndex = ++zCounter;
+
+  const img = document.createElement('img');
+  img.src = src;
+  img.alt = basename(src);
+
+  const handle = document.createElement('div');
+  handle.className = 'resize-handle';
+
+  wrapper.appendChild(img);
+  wrapper.appendChild(handle);
+  canvas.appendChild(wrapper);
+
+  makeMovable(wrapper);
+  makeResizable(wrapper, handle);
+});
+
+/* ---------- Movable + resize logic ---------- */
+function makeMovable(el){
+  let isDragging=false, offsetX=0, offsetY=0;
+  el.addEventListener('dragstart', e=> e.preventDefault());
+  el.addEventListener('mousedown', (e)=>{
+    if(e.target.classList.contains('resize-handle')) return;
+    const canvasRect = canvas.getBoundingClientRect();
+    const elRect = el.getBoundingClientRect();
+    offsetX = e.clientX - elRect.left;
+    offsetY = e.clientY - elRect.top;
+    isDragging = true;
+    el.style.cursor = 'grabbing';
+    el.style.zIndex = ++zCounter;
+
+    function move(e2){
+      if(!isDragging) return;
+      el.style.left = (e2.clientX - canvasRect.left - offsetX) + 'px';
+      el.style.top  = (e2.clientY - canvasRect.top - offsetY) + 'px';
+    }
+    document.addEventListener('mousemove', move);
+    document.addEventListener('mouseup', ()=>{
+      document.removeEventListener('mousemove', move);
+      isDragging=false;
+      el.style.cursor='grab';
+    }, { once:true });
+  });
+
+  el.addEventListener('dblclick', ()=> el.remove());
+}
+
+function makeResizable(box, handle){
+  let startX, startY, startWidth, startHeight, resizing=false;
+  handle.addEventListener('mousedown', (e)=>{
+    e.stopPropagation(); e.preventDefault();
+    const rect = box.getBoundingClientRect();
+    startX = e.clientX; startY = e.clientY;
+    startWidth = rect.width; startHeight = rect.height;
+    resizing = true;
+
+    function resize(e2){
+      if(!resizing) return;
+      const newW = Math.max(40, startWidth + (e2.clientX - startX));
+      const newH = Math.max(40, startHeight + (e2.clientY - startY));
+      box.style.width = newW + 'px';
+      box.style.height = newH + 'px';
+    }
+    function stop(){ resizing=false; document.removeEventListener('mousemove', resize); document.removeEventListener('mouseup', stop); }
+    document.addEventListener('mousemove', resize);
+    document.addEventListener('mouseup', stop);
+  });
+
+  box.addEventListener('mousemove', (e)=>{
+    const rect = box.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+    const edgeThreshold = 20;
+    const h = box.querySelector('.resize-handle');
+    if(mouseX > rect.width - edgeThreshold && mouseY > rect.height - edgeThreshold) h.style.display = 'block';
+    else h.style.display = 'none';
+  });
+  box.addEventListener('mouseleave', ()=> { const h = box.querySelector('.resize-handle'); if(h) h.style.display='none'; });
+}
+
+/* ---------- Save outfit (image + items array) ---------- */
+const STORAGE_KEY = 'savedOutfits_v1';
+function readSaved(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]'); }catch(e){ return []; } }
+function writeSaved(arr){ localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
+
+document.getElementById('saveBtn').addEventListener('click', async () => {
+    if (!canvas.children.length) { 
+      await openAlert({ title: 'Empty Canvas', message: 'Canvas is empty. Drag items to design first.' }); 
+      return; 
+    }
+
+    // Show the right panel
+    document.querySelector('.right-panel').style.display = 'block'; // Show the right panel when saving
+
+    // capture small thumbnail of the canvas
+    const originalBg = canvas.style.background;
+    canvas.style.background = '#fff';
+    try {
+      // clone the canvas to a temporary wrapper to render only design area at a fixed size
+      const clone = canvas.cloneNode(true);
+      clone.style.width = canvas.clientWidth + 'px';
+      clone.style.height = canvas.clientHeight + 'px';
+      clone.style.position = 'absolute';
+      clone.style.left = '-9999px';
+      document.body.appendChild(clone);
+      const dataUrl = await html2canvas(clone, {backgroundColor:null}).then(c=> c.toDataURL('image/png', 0.9));
+      document.body.removeChild(clone);
+
+      // build items data (src, left, top, width, height, z)
+      const items = Array.from(canvas.querySelectorAll('.draggable')).map(d=>{
+        const rect = d.getBoundingClientRect();
+        return {
+          id: d.dataset.id || uid('itm'),
+          src: d.dataset.src,
+          left: parseFloat(d.style.left || 0),
+          top: parseFloat(d.style.top || 0),
+          width: parseFloat(d.style.width || rect.width),
+          height: parseFloat(d.style.height || rect.height),
+          z: parseInt(d.style.zIndex || 1)
+        };
+      });
+
+      const newSaved = readSaved();
+      const savedObj = {
+        id: uid('outfit'),
+       // createdAt: Date.now(),
+       season: seasonSelect.value,
+        // mood removed (no UI)
+        thumb: dataUrl,
+        items
+      };
+      newSaved.unshift(savedObj); // newest first
+      writeSaved(newSaved);
+      renderSavedList();
+      await openAlert({ title:'Outfit Saved', message:'Outfit saved! You can Order this look from the Saved Outfits panel.', thumb: dataUrl });
+    }catch(err){
+      console.error(err);
+      await openAlert({ title:'Save Failed', message:'Failed to save outfit. See console for details.' });
+    } finally {
+      canvas.style.background = originalBg;
+    }
+  });
+
+  /* ---------- Render saved outfits ---------- */
+  function renderSavedList(){
+    const arr = readSaved();
+    savedList.innerHTML = '';
+    if(!arr.length){ savedList.innerHTML = '<small>No saved outfits yet.</small>'; return; }
+    arr.forEach(obj=>{
+      const card = document.createElement('div'); card.className='saved-card';
+      const thumb = document.createElement('div'); thumb.className='saved-thumb'; thumb.style.backgroundImage = `url(${obj.thumb})`;
+      const meta = document.createElement('div'); meta.style.flex='1';
+     const title = document.createElement('div'); title.innerHTML = `<strong>${obj.season||'Any'}</strong>`;
+     /* • ${new Date(obj.createdAt).toLocaleString()}`;*/
+      const actions = document.createElement('div');
+      actions.style.display='flex'; actions.style.gap='6px';
+
+      const editBtn = document.createElement('button'); editBtn.className='small-btn'; editBtn.textContent='Edit';
+      // show modal preview, then load if confirmed
+      editBtn.addEventListener('click', async ()=> {
+        const ok = await openModal({ title:'Edit Outfit', message:'Load this saved outfit into the canvas for editing?', thumb: obj.thumb, confirmText: 'Load', cancelText:'Cancel' });
+        if(ok) loadOutfitToCanvas(obj.id);
+      });
+
+      const orderBtn = document.createElement('button'); orderBtn.className='small-btn'; orderBtn.textContent='Order This Look';
+      orderBtn.addEventListener('click', ()=> orderSavedOutfit(obj.id) );
+
+      const delBtn = document.createElement('button'); delBtn.className='small-btn'; delBtn.textContent='Delete';
+      delBtn.addEventListener('click', async ()=>{
+        const ok = await openModal({ title:'Delete Outfit', message:'Delete saved outfit?', thumb: obj.thumb, confirmText:'Delete', cancelText:'Cancel' });
+        if(!ok) return;
+        const newA = readSaved().filter(x=> x.id !== obj.id);
+        writeSaved(newA);
+        renderSavedList();
+      });
+
+      actions.appendChild(editBtn);
+      actions.appendChild(orderBtn);
+      actions.appendChild(delBtn);
+
+      meta.appendChild(title);
+      meta.appendChild(actions);
+
+      card.appendChild(thumb);
+      card.appendChild(meta);
+      savedList.appendChild(card);
+    });
+  }
+  renderSavedList();
+
+  /* ---------- Load an outfit into canvas for editing ---------- */
+  function clearCanvas(){ canvas.innerHTML=''; }
+  document.getElementById('resetCanvas').addEventListener('click', async ()=> {
+    // If canvas is already empty, show an alert instead of asking to clear
+    const hasItems = canvas.querySelectorAll('.draggable').length > 0;
+    if(!hasItems){
+      await openAlert({ title: 'Nothing to clear', message: 'Canvas is already empty.' });
+      return;
+    }
+    const ok = await openModal({ title:'Clear Canvas', message:'Clear the canvas? This will remove all items currently on the board.', confirmText:'Clear', cancelText:'Cancel' });
+    if(ok) clearCanvas();
+  });
+
+  async function loadOutfitToCanvas(outfitId){
+    const arr = readSaved();
+    const out = arr.find(o=> o.id === outfitId);
+    if(!out){
+      await openAlert({ title:'Not found', message:'Saved outfit not found.' });
+      return;
+    }
+    clearCanvas();
+    out.items.forEach(it=>{
+      const wrapper = document.createElement('div');
+      wrapper.className = 'draggable';
+      wrapper.dataset.src = it.src;
+      wrapper.dataset.id = it.id;
+      wrapper.style.left = (it.left || 10) + 'px';
+      wrapper.style.top  = (it.top  || 10) + 'px';
+      wrapper.style.width = (it.width || 140) + 'px';
+      wrapper.style.height = (it.height || 140) + 'px';
+      wrapper.style.zIndex = (it.z || 1);
+
+      const img = document.createElement('img');
+      img.src = it.src;
+      img.alt = basename(it.src);
+
+      const handle = document.createElement('div'); handle.className='resize-handle';
+      wrapper.appendChild(img); wrapper.appendChild(handle);
+      canvas.appendChild(wrapper);
+      makeMovable(wrapper); makeResizable(wrapper, handle);
+    });
+
+    // set selects to reflect outfit metadata
+    seasonSelect.value = out.season || 'All';
+    currentSeason.textContent = seasonSelect.value;
+    currentMood.textContent = 'Any';
+  }
+
+  /* ---------- Order saved outfit (adds item IDs to cart) ---------- */
+  const CART_KEY = 'moodboard_cart_v1';
+  function readCart(){ try{return JSON.parse(localStorage.getItem(CART_KEY)||'[]');}catch(e){return[];} }
+  function writeCart(arr){ localStorage.setItem(CART_KEY, JSON.stringify(arr)); }
+
+  async function orderSavedOutfit(outfitId){
+    const arr = readSaved();
+    const out = arr.find(o=> o.id === outfitId);
+    if(!out){ await openAlert({ title:'Not found', message:'Outfit not found.' }); return; }
+
+    // Build preview list with prices
+    const itemsPreview = out.items.map(it => ({
+      src: it.src,
+      title: basename(it.src),
+      price: getPriceForSrc(it.src)
+    }));
+
+    const confirmed = await openPreviewModal({
+      title: 'Preview Outfit & Price (PKR)',
+      items: itemsPreview,
+      thumb: out.thumb,
+      confirmText: 'Add to Cart',
+      cancelText: 'Cancel'
+    });
+    if(!confirmed) return;
+
+    // map items to cart entries (using src as product identifier — later replace with real product IDs)
+    const cart = readCart();
+    out.items.forEach(it=>{
+      const price = getPriceForSrc(it.src);
+      const existing = cart.find(c=> c.src === it.src);
+      if(existing) existing.qty += 1;
+      else cart.push({ id: it.id || uid('cartitm'), src: it.src, title: basename(it.src), qty:1, price });
+    });
+    writeCart(cart);
+    renderCart();
+    await openAlert({ title:'Added', message:'Items added to cart. (This simulates ordering the exact look.)' });
+  }
+
+  /* ---------- Render cart preview ---------- */
+  function renderCart(){
+    const cart = readCart();
+    if(!cart.length){ cartList.innerHTML = '<small>No items in cart.</small>'; return; }
+    cartList.innerHTML = '';
+    let grand = 0;
+    cart.forEach(c=>{
+      const row = document.createElement('div'); row.style.display='flex'; row.style.justifyContent='space-between'; row.style.alignItems='center'; row.style.marginBottom='6px';
+      const left = document.createElement('div'); left.style.display='flex'; left.style.gap='8px'; left.style.alignItems='center';
+      const thumb = document.createElement('img'); thumb.src = c.src; thumb.style.width='40px'; thumb.style.height='40px'; thumb.style.objectFit='cover'; thumb.style.borderRadius='6px';
+      const title = document.createElement('div'); title.textContent = `${c.title} × ${c.qty}`;
+      const pricePer = Number(c.price || getPriceForSrc(c.src) || 0);
+      const lineTotal = pricePer * c.qty;
+      grand += lineTotal;
+      const priceEl = document.createElement('div'); priceEl.style.fontSize='13px'; priceEl.style.color='#333'; priceEl.textContent = `${lineTotal.toLocaleString('en-PK')} PKR`;
+
+      left.appendChild(thumb); left.appendChild(title);
+
+      const actions = document.createElement('div');
+      const rm = document.createElement('button'); rm.className='small-btn'; rm.textContent='-';
+      rm.addEventListener('click', ()=> { if(c.qty>1){ c.qty--; } else { const idx = cart.indexOf(c); cart.splice(idx,1); } writeCart(cart); renderCart(); });
+      const add = document.createElement('button'); add.className='small-btn'; add.textContent='+';
+      add.addEventListener('click', ()=> { c.qty++; writeCart(cart); renderCart(); });
+      actions.appendChild(rm); actions.appendChild(add);
+
+      const rightWrap = document.createElement('div'); rightWrap.style.display='flex'; rightWrap.style.alignItems='center'; rightWrap.style.gap='8px';
+      rightWrap.appendChild(priceEl); rightWrap.appendChild(actions);
+
+      row.appendChild(left); row.appendChild(rightWrap);
+      cartList.appendChild(row);
+    });
+    // grand total row
+    const totalRow = document.createElement('div'); totalRow.style.borderTop='1px solid #eee'; totalRow.style.paddingTop='8px'; totalRow.style.marginTop='6px'; totalRow.style.display='flex'; totalRow.style.justifyContent='space-between'; totalRow.style.alignItems='center';
+    const lbl = document.createElement('div'); lbl.style.fontWeight='700'; lbl.textContent = 'Cart Total';
+    const val = document.createElement('div'); val.style.fontWeight='700'; val.textContent = `${grand.toLocaleString('en-PK')} PKR`;
+    totalRow.appendChild(lbl); totalRow.appendChild(val);
+    cartList.appendChild(totalRow);
+  }
+  renderCart();
+
+  /* ---------- Export PNG (full canvas) ---------- */
+  document.getElementById('exportBtn').addEventListener('click', async ()=>{
+    if(!canvas.children.length){ await openAlert({ title:'Empty', message:'Canvas empty.' }); return; }
+    const blob = await html2canvas(canvas, {backgroundColor:null}).then(c=> new Promise(res=> c.toBlob(res,'image/png')));
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'moodboard.png'; document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  /* ---------- Category filter by season (sidebar items) ---------- */
+  seasonSelect.addEventListener('change', ()=>{
+    const val = seasonSelect.value;
+    currentSeason.textContent = val;
+    filterSidebar(val);
+  });
+
+  function filterSidebar(category){
+    sidebar.innerHTML = '';
+    if(category === 'All'){ loadAllItems(); return; }
+    ALLIMAGES.filter(i=> i.category === category).forEach(obj=> (Array.isArray(obj.src)? obj.src : [obj.src]).forEach(s=> createSidebarItem(s, obj.category)) );
+  }
+
+  /* ---------- Mood Box Suggestion (rule based) ---------- */
+  // guarded: will only attach if suggestBtn exists
+  const suggestBtn = document.getElementById('suggestBtn');
+  if (suggestBtn) {
+    suggestBtn.addEventListener('click', ()=> {
+      const season = seasonSelect.value;
+      const mood = moodSelect.value;
+      applyMoodBoxSuggestion(season, mood);
+    });
+  }
+
+  function applyMoodBoxSuggestion(season, mood){
+    // simple rule set: choose items from ALLIMAGES matching season and color/mood heuristics (random picks)
+    const pool = (season && season!=='All') ? ALLIMAGES.filter(x=> x.category === season) : ALLIMAGES;
+    if(!pool.length){ openAlert({ title:'No items', message:'No items for selected season.' }); return; }
+
+    // clear canvas and pick 3-5 items as suggestion
+    clearCanvas();
+    const picks = [];
+    const flat = pool.flatMap(p=> Array.isArray(p.src)? p.src : [p.src]);
+    // choose up to 5 distinct images
+    const shuffled = flat.sort(()=>0.5 - Math.random());
+    const count = Math.min(5, shuffled.length);
+    for(let i=0;i<count;i++){
+      picks.push(shuffled[i]);
+    }
+
+    // layout picks on canvas nicely
+    const gap = 20;
+    const startY = 60;
+    picks.forEach((src, idx)=>{
+      const wrapper = document.createElement('div');
+      wrapper.className = 'draggable';
+      wrapper.dataset.src = src;
+      wrapper.style.left = (20 + (idx%2)*160) + 'px';
+      wrapper.style.top = (startY + Math.floor(idx/2)*140) + 'px';
+      wrapper.style.width = '140px';
+      wrapper.style.zIndex = ++zCounter;
+
+      const img = document.createElement('img'); img.src = src;
+      const handle = document.createElement('div'); handle.className='resize-handle';
+      wrapper.appendChild(img); wrapper.appendChild(handle);
+      canvas.appendChild(wrapper);
+      makeMovable(wrapper); makeResizable(wrapper, handle);
+    });
+
+    // show a short message describing why these items were chosen (rule-based)
+    const explanation = `Mood Box: season=${season||'All'} • mood=${mood||'Any'}. Suggested ${picks.length} items. You can edit and Save this look.`;
+    openAlert({ title:'Mood Box Suggestion', message: explanation });
+  }
+
+  /* ---------- Initial UI sync ---------- */
+
+  // Clear saved outfits and cart on page load so right-panel is empty after refresh
+  // (removes persisted saved outfits and cart entries)
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem('moodboard_cart_v1');
+  } catch(e){ /* ignore */ }
+
+  renderSavedList();
+  renderCart();
+
+  // Ensure right panel is hidden after reload
+  const rp = document.querySelector('.right-panel');
+  if(rp) rp.style.display = 'none';
+
+  loadAllItems();              // <-- ensure sidebar shows all seasons on page load
+  currentSeason.textContent = seasonSelect.value;
+  currentMood.textContent = moodSelect.value || 'Any';
+  /* ---------- Auto-Load Season From URL ---------- */
+  (function () {
+      const params = new URLSearchParams(window.location.search);
+      const season = params.get("season");
+
+      if (season) {
+          // Set dropdown
+          seasonSelect.value = season;
+
+          // Update UI label
+          currentSeason.textContent = season;
+
+          // Filter items automatically
+          filterSidebar(season);
+      }
+  })();
+
+
+</script>
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seasonal Runway Animation</title>
+
+<style>
+  body {
+    margin: 0;
+    background: white;
+    font-family: "Poppins", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+  }
+
+  h1 {
+    margin: 0 0 30px 0;
+    font-weight: 700;
+    font-size: 3rem;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, #1a1a1a 0%, #4a4a4a 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Season Switcher */
+  .season-buttons {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 40px;
+    background: rgba(0, 0, 0, 0.04);
+    padding: 12px 16px;
+    border-radius: 16px;
+    backdrop-filter: blur(8px);
+  }
+
+  button {
+    padding: 10px 22px;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    cursor: pointer;
+    background: white;
+    color: #222;
+    font-weight: 600;
+    font-family: 'Poppins', sans-serif;
+    font-size: 14px;
+    letter-spacing: 0.5px;
+    transition: all 0.3s cubic-bezier(0.2, 0.9, 0.2, 1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    position: relative;
+    overflow: hidden;
+  }
+
+  button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    transition: left 0.5s ease;
+  }
+
+  button:hover::before {
+    left: 100%;
+  }
+
+  button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  }
+
+  button:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+
+  button.active {
+    background: linear-gradient(135deg, #1a1a1a 0%, #4a4a4a 100%);
+    color: white;
+    border-color: #1a1a1a;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  }
+  
+  /* Runway Container */
+  .runway-wrapper {
+    position: relative;
+    width: 100%;
+    height: 350px;
+    overflow: hidden;
+    background: linear-gradient(to bottom, #e0d7ce, #cdc4bb);
+    border-top: 3px solid #b3a79c;
+    border-bottom: 3px solid #b3a79c;
+    transition: background 0.5s ease, border-color 0.4s ease;
+  }
+
+  /* Walking Models */
+  .model {
+    position: absolute;
+    width: 140px;
+    max-height: 200px;
+    object-fit: contain;
+    opacity: 0;
+    left: -250px;
+    animation: walk 12s linear forwards;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  @keyframes walk {
+    from { transform: translateX(-220px) translateY(-50%); opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: 1; }
+    to   { transform: translateX(120vw) translateY(-50%); opacity: 0; }
+  }
+
+  /* Seasonal variants */
+  .runway-wrapper.spring {
+    background: linear-gradient(to bottom, #eaf7ee, #d6efe4);
+    border-color: #bfe6c8;
+  }
+  .runway-wrapper.summer {
+    background: linear-gradient(to bottom, #fff8e6, #F7DDE2);
+    border-color: #f2d38a;
+  }
+  .runway-wrapper.autumn {
+    background: linear-gradient(to bottom, #f8efe6, #e6c9b0);
+    border-color: #cfa07a;
+  }
+  .runway-wrapper.winter {
+    background: linear-gradient(to bottom, #eef6fb, #c0c0c0);
+    border-color: #b7cfe4;
+  }
+</style>
+</head>
+
+<body>
+
+<h1>Seasonal Runway</h1>
+
+<div class="season-buttons" id="seasonContainer">
+  <button class="season-btn active" onclick="changeSeason(event, 'spring')">Spring</button>
+  <button class="season-btn" onclick="changeSeason(event, 'summer')">Summer</button>
+  <button class="season-btn" onclick="changeSeason(event, 'autumn')">Autumn</button>
+  <button class="season-btn" onclick="changeSeason(event, 'winter')">Winter</button>
+</div>
+
+<div class="runway-wrapper" id="runway"></div>
+
+<script src="clothes.js"></script>
+
+<script>
+/* Utility: wait for ALLIMAGES to be available */
+function waitForGlobal(name, timeout = 3000) {
+  return new Promise((resolve, reject) => {
+    const start = Date.now();
+    (function check() {
+      if (window[name] && Array.isArray(window[name])) return resolve(window[name]);
+      if (Date.now() - start > timeout) return reject(new Error(name + ' not found'));
+      setTimeout(check, 80);
+    })();
+  });
+}
+
+const runway = document.getElementById("runway");
+
+/**
+ * Load runway outfits based on selected season (category)
+ */
+function loadRunwayOutfits(category) {
+  if (!window.ALLIMAGES || !Array.isArray(window.ALLIMAGES)) {
+    console.error('ALLIMAGES is not available');
+    return;
+  }
+
+  const requested = (category || '').toString().toLowerCase().trim();
+
+  let group = window.ALLIMAGES.find(item => {
+    return item && item.category && item.category.toString().toLowerCase().trim() === requested;
+  });
+
+  if (!group) {
+    group = window.ALLIMAGES.find(item => {
+      return item && item.category && item.category.toString().toLowerCase().includes(requested);
+    });
+  }
+
+  let images = [];
+  if (group && Array.isArray(group.src)) {
+    images = group.src.slice();
+  } else {
+    console.warn('No exact category found for "' + category + '". Showing all images.');
+    images = window.ALLIMAGES.flatMap(g => Array.isArray(g.src) ? g.src : []);
+  }
+
+  runway.innerHTML = "";
+
+  images.forEach((file, i) => {
+    const img = document.createElement("img");
+    img.src = file;
+    img.classList.add("model");
+    img.alt = `${category} outfit ${i+1}`;
+    img.loading = 'lazy';
+
+    img.style.top = '50%';
+    img.style.transform = 'translateY(-50%)';
+    
+    const delaySeconds = i * 1.5;
+    img.style.animationDelay = `${delaySeconds}s`;
+
+    img.onerror = () => {
+      console.warn('Failed to load image:', file);
+      img.style.display = 'none';
+    };
+
+    runway.appendChild(img);
+  });
+}
+
+/**
+ * Button handler
+ */
+function changeSeason(event, seasonName) {
+  runway.classList.remove('spring','summer','autumn','winter');
+  if (seasonName) runway.classList.add(seasonName.toString().toLowerCase().trim());
+  
+  document.querySelectorAll('.season-btn').forEach(btn => {
+    btn.classList.remove('active');
+  });
+  event.target.classList.add('active');
+  
+  loadRunwayOutfits(seasonName);
+}
+
+/* Initialize: wait for ALLIMAGES then load default season */
+waitForGlobal('ALLIMAGES', 5000)
+  .then(() => {
+    runway.classList.add('spring');
+    changeSeason({target: document.querySelector('.season-btn.active')}, 'spring');
+  })
+  .catch(err => {
+    console.error(err);
+    if (window.ALLIMAGES) {
+      runway.classList.add('spring');
+      changeSeason({target: document.querySelector('.season-btn.active')}, 'spring');
+    }
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,991 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Shirt + Logo — fixed preview + compact cart</title>
+<style>
+  /* ---- cart tweaks: compact row, qty +/- buttons ---- */
+.cart-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 8px;
+  background: #fff;
+  /* keep existing */
+}
+
+.cart-item .meta {
+  flex: 1;          /* let meta take remaining space */
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cart-item .title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.cart-item .price {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.cart-item .controls {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+/* qty buttons */
+.qty-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #ddd;
+  background: #080000;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+.qty-btn:active {
+  background: #f0f0f0;
+}
+
+.qty-display {
+  width: 42px;
+  text-align: center;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 4px 0;
+  font-size: 14px;
+}
+
+  :root{
+    --panel:#fff;
+    --muted:#666;
+    --shadow:0 16px 36px rgba(0,0,0,0.06);
+  }
+  body{
+    margin:0;
+    font-family:Inter,Arial,sans-serif;
+   background: linear-gradient(135deg, #f5e6d3, #b27b4d);
+    display:flex;
+    justify-content:center;
+    padding:18px;
+    box-sizing:border-box;
+  }
+
+  /* Layout: left controls, center preview, right cart */
+  .layout{
+    display:grid;
+    grid-template-columns:320px 1fr 320px;
+    gap:18px;
+    width:100%;
+    max-width:1400px;
+    margin:0 auto;
+  }
+
+  .panel{background:var(--panel);border-radius:12px;padding:14px;box-shadow:var(--shadow)}
+  label{font-size:15px;color:#222,padding : 10px}
+  select, button { padding:8px;border-radius:8px;border:1px solid #ddd;font-size:14px; box-sizing: border-box; }
+  /* Ensure pattern select and logo choose button match in width/height */
+  select, .file-label { width:100%; height:40px; display:inline-flex; align-items:center; justify-content:space-between; padding:8px 12px; }
+  button{background:#111;color:#fff;border:none;cursor:pointer}
+  .small{font-size:12px;color:var(--muted)}
+  .pants-collection{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:8px}
+  .pant-thumb{background:#fff;border-radius:8px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(0,0,0,0.06);cursor:grab;user-select:none}
+  .pant-thumb img{width:100%;height:100%;object-fit:contain;border-radius:6px}
+
+  /* CENTER preview container stacked */
+  .center-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap:12px;
+  }
+
+  .canvas-frame{
+    background:#fff;padding:8px;border-radius:10px;border:1px solid rgba(0,0,0,0.06);
+    width:360px; 
+    height:380px;
+    display:flex;align-items:center;justify-content:center;
+    position:relative; overflow:hidden;
+  }
+
+  #shirtCanvas{
+    width:100%;
+    height:auto;
+    border-radius:6px;
+    background:transparent;
+    touch-action:none;
+    display:block;
+    image-rendering:crisp-edges;
+  }
+
+  .jeans-slot {
+    width: 280px;            /* adjust size as needed */
+    height: 300px;
+    background: linear-gradient(145deg, #f5f5f5, #e0e0e0); /* soft blue gradient */
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 2px dashed rgba(0,0,0,0.15);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+  .jeans-slot.dragover{border-color:#4CAF50;background:rgba(76,175,80,0.06)}
+  .jeans-slot img {
+    max-width: 90%;
+    max-height: 90%;
+    object-fit: contain;
+    border-radius: 8px;
+}
+  .slot-controls{display:flex;gap:8px}
+
+  .cart{display:flex;flex-direction:column;gap:10px;max-height:85vh;overflow:auto}
+  .cart-item{display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;background:#fff}
+  .cart-panel .cart-item img,
+  .cart .cart-item img {
+    width:56px !important;
+    height:56px !important;
+    object-fit:cover !important;
+    border-radius:6px !important;
+    flex: 0 0 56px;
+  }
+
+  #checkoutContent img { width:48px !important; height:48px !important; object-fit:cover !important; border-radius:6px; }
+
+  .checkout-modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);visibility:hidden;opacity:0;transition:.15s}
+  .checkout-modal.open{visibility:visible;opacity:1}
+  .modal-card{background:#fff;border-radius:12px;padding:18px;min-width:320px;max-width:90%}
+  .small-muted{font-size:12px;color:#666}
+  .flex-row{display:flex;gap:8px;align-items:center}
+
+  .logo-panel{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .upload-row{display:flex;width:70px;gap:8px;align-items:center}
+  .file-label{
+    display:inline-block;padding:10px 12px;border-radius:8px;background:#111;color:#fff;cursor:pointer;font-size:14px;
+  }
+  .file-name{font-size:15px;color:#333;margin-left:6px;max-width:15px;height:25px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .logo-info{font-size:13px;color:#333;padding-top:6px}
+  .hint{font-size:12px;color:#888;margin-top:6px}
+
+  .empty-cart { color: var(--muted); padding:12px; text-align:center; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- LEFT: Controls and pants collection -->
+  <div class="panel controls">
+    <h3>Customize Shirt</h3>
+    <label>Shirt Color</label>
+    <input type="color" id="shirtColor" value="#5C4033">
+    <div style="display:flex;gap:8px;margin-top:6px;">
+      <button id="shirtRandom">Random Color</button>
+      <button id="resetShirt">Reset</button>
+    </div>
+
+    <label style="margin-top:8px">Shirt Pattern</label>
+    <select id="shirtPattern">
+      <option value="">None</option>
+      <option value="stripes">Vertical Stripes</option>
+      <option value="horizontal">Horizontal Lines</option>
+      <option value="checkered">Checkered</option>
+      <option value="polka">Polka Dots</option>
+      <option value="flowers">Flowers</option>
+      <option value="leaves">Autumn Leaves</option>
+      <option value="stars">Stars</option>
+      <option value="hearts">Hearts</option>
+    </select>
+    <!--<div class="small" style="margin-top:8px">Pick a pattern to apply on the shirt. Use the Logo chooser below to add a logo (logo is now separate).</div>-->
+
+    <!-- Logo panel: now independent from pattern selection -->
+    <div class="logo-panel" id="logoPanel">
+      <label style="font-size:15px;color:#222;margin-top:8px">Logo</label>
+      <div class="upload-row" >
+        <input id="logoFile" type="file" accept="image/*" style="display:none">
+        <label class="file-label" for="logoFile">Choose File</label>
+        <div id="fileName" class="file-name" aria-live="polite"></div>
+      </div>
+      <div id="logoInfo" class="logo-info" style="display:none"></div>
+      <div id="logoHint" class="hint" style="display:none"></div>
+    </div>
+
+    <hr>
+
+    <div class="small" style="font-size: 15px;">Pants collection</div>
+    <div class="pants-collection" id="pantsCollection">
+      <div class="pant-thumb" draggable="true" data-src="jeans 7.jpg"><img src="jeans 7.jpg" alt="jeans"></div>
+      <div class="pant-thumb" draggable="true" data-src="jeans 2.jpg"><img src="jeans 2.jpg" alt="jeans"></div>
+      <div class="pant-thumb" draggable="true" data-src="jeans 3.jpg"><img src="jeans 3.jpg" alt="jeans"></div>
+      <div class="pant-thumb" draggable="true" data-src="jeans 4.jpg"><img src="jeans 4.jpg" alt="jeans"></div>
+      <div class="pant-thumb" draggable="true" data-src="jeans 5.jpg"><img src="jeans 5.jpg" alt="jeans"></div>
+      <div class="pant-thumb" draggable="true" data-src="jeans 6.jpg"><img src="jeans 6.jpg" alt="jeans"></div>
+    </div>
+  </div>
+
+  <!-- CENTER: Preview stacked vertically -->
+  <div class="panel center-panel">
+    <h3 style="margin:0;text-align:center">Preview</h3>
+    <div class="canvas-frame">
+      <canvas id="shirtCanvas" width="393" height="449" tabindex="0"></canvas>
+    </div>
+    <button id="addShirtToCart" style="width:220px;">Add Shirt to Cart</button>
+    <div class="jeans-slot" id="jeansSlot">
+      <div class="small-muted">Drop jeans here</div>
+      <img id="placedJeans" src="" style="display:none" draggable="true">
+      <div class="slot-controls" style="display:none;">
+        <button id="removeJeansBtn">Remove</button>
+        <button id="addJeansToCartBtn">Add Jeans to Cart</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Cart -->
+  <div class="panel cart-panel">
+    <h3>Cart</h3>
+    <div id="cartList" class="cart"></div>
+    <div class="cart-footer">
+      <div><strong id="cartCount">0</strong> items</div>
+      <div><button id="checkoutBtn">Checkout</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Checkout & message modals (kept simple placeholders used by the script) -->
+<div id="checkoutModal" class="checkout-modal" aria-hidden="true">
+  <div class="modal-card">
+    <h3>Checkout</h3>
+    <div id="checkoutContent"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button id="modalClose" style="background:#fff;color:#111;border:1px solid #ddd">Close</button>
+      <button id="confirmCheckout">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div id="messageModal" class="checkout-modal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true">
+    <h3>Notice</h3>
+    <div id="messageModalContent"></div>
+    <div id="messageModalActions" style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"></div>
+  </div>
+</div>
+
+<script>
+/* ----------------------------
+ Configuration
+-----------------------------*/
+const MASK_FILE = 'shirt_mask_fixed.png';
+const SHADING_FILE = 'shading_fixed.png';
+
+/* Canvas setup */
+const canvas = document.getElementById('shirtCanvas');
+const ctx = canvas.getContext('2d');
+
+const off = document.createElement('canvas');
+const offCtx = off.getContext('2d');
+
+const processedMaskCanvas = document.createElement('canvas');
+const processedMaskCtx = processedMaskCanvas.getContext('2d');
+
+const rawMask = new Image(); rawMask.src = MASK_FILE;
+const shading = new Image(); shading.src = SHADING_FILE;
+
+/* UI refs */
+const colorInput = document.getElementById('shirtColor');
+const patternSelect = document.getElementById('shirtPattern');
+const shirtRandom = document.getElementById('shirtRandom');
+const resetShirt = document.getElementById('resetShirt');
+
+const logoPanel = document.getElementById('logoPanel');
+const logoFileInput = document.getElementById('logoFile');
+const fileNameEl = document.getElementById('fileName');
+const logoInfo = document.getElementById('logoInfo');
+const logoHint = document.getElementById('logoHint');
+
+/* Cart UI refs */
+const cartList = document.getElementById('cartList');
+const cartCount = document.getElementById('cartCount');
+const checkoutModal = document.getElementById('checkoutModal');
+const checkoutBtn = document.getElementById('checkoutBtn');
+const modalClose = document.getElementById('modalClose');
+const confirmCheckout = document.getElementById('confirmCheckout');
+
+/* Message modal refs */
+const messageModal = document.getElementById('messageModal');
+const messageModalContent = document.getElementById('messageModalContent');
+const messageModalActions = document.getElementById('messageModalActions');
+
+/* Logo state */
+let logo = {
+  img: null, baseW:0, baseH:0,
+  x:0,y:0, scale:0.18,
+  visible:false, dragging:false, dragOffsetX:0, dragOffsetY:0,
+  hover:false, resizing:false, initialDist:0, initialScale:0,
+  _handle:null,_delBtn:null
+};
+
+/* ---------- Canvas helpers ---------- */
+/* Keep the canvas internal resolution as the mask natural size,
+   but the visible element is fixed with CSS so layout doesn't change. */
+function setCanvasSize(w,h){
+  canvas.width = w; canvas.height = h;
+  off.width = w; off.height = h;
+  processedMaskCanvas.width = w; processedMaskCanvas.height = h;
+  // visual size is controlled by CSS (#shirtCanvas { width:360px })
+}
+
+/* Build mask (same thresholding) */
+function buildProcessedMaskFromImage(img){
+  const w = img.naturalWidth, h = img.naturalHeight;
+  setCanvasSize(w,h);
+  processedMaskCtx.clearRect(0,0,w,h);
+  processedMaskCtx.drawImage(img,0,0,w,h);
+  const imgd = processedMaskCtx.getImageData(0,0,w,h);
+  const d = imgd.data, TH = 128;
+  for (let i=0;i<d.length;i+=4){
+    const r=d[i], g=d[i+1], b=d[i+2];
+    const bright = 0.299*r + 0.587*g + 0.114*b;
+    if (bright >= TH) { d[i]=255; d[i+1]=255; d[i+2]=255; d[i+3]=255; }
+    else { d[i]=0; d[i+1]=0; d[i+2]=0; d[i+3]=0; }
+  }
+  processedMaskCtx.putImageData(imgd,0,0);
+}
+
+/* helper shape drawing utilities for patterns */
+function drawStar(ctx, cx, cy, outerR, innerR, points, fillStyle){
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.beginPath();
+  for (let i=0;i<points*2;i++){
+    const r = (i%2===0) ? outerR : innerR;
+    const a = (Math.PI * i) / points;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = fillStyle;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawHeart(ctx, x, y, size, fillStyle){
+  const topCurveHeight = size * 0.3;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x, y + topCurveHeight);
+  ctx.bezierCurveTo(
+    x, y,
+    x - size / 2, y,
+    x - size / 2, y + topCurveHeight
+  );
+  ctx.bezierCurveTo(
+    x - size / 2, y + (size + topCurveHeight) / 2,
+    x, y + (size + topCurveHeight) / 1.2,
+    x, y + size
+  );
+  ctx.bezierCurveTo(
+    x, y + (size + topCurveHeight) / 1.2,
+    x + size / 2, y + (size + topCurveHeight) / 2,
+    x + size / 2, y + topCurveHeight
+  );
+  ctx.bezierCurveTo(
+    x + size / 2, y,
+    x, y,
+    x, y + topCurveHeight
+  );
+  ctx.closePath();
+  ctx.fillStyle = fillStyle;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawFlower(ctx, cx, cy, radius, petalColor, centerColor){
+  ctx.save();
+  for (let i=0;i<6;i++){
+    const a = (Math.PI * 2 / 6) * i;
+    const px = cx + Math.cos(a) * radius * 0.6;
+    const py = cy + Math.sin(a) * radius * 0.6;
+    ctx.beginPath();
+    ctx.ellipse(px, py, radius * 0.45, radius * 0.25, a, 0, Math.PI*2);
+    ctx.fillStyle = petalColor;
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius*0.35, 0, Math.PI*2);
+  ctx.fillStyle = centerColor;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawLeaf(ctx, cx, cy, size, fillStyle){
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((Math.random()-0.5)*0.8);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(size*0.6, -size*0.6, size, 0);
+  ctx.quadraticCurveTo(size*0.6, size*0.6, 0, 0);
+  ctx.closePath();
+  ctx.fillStyle = fillStyle;
+  ctx.fill();
+  ctx.restore();
+}
+
+/* paint fill + pattern to offscreen */
+function paintFillToOff(hex){
+  offCtx.clearRect(0,0,off.width,off.height);
+  offCtx.fillStyle = hex; offCtx.fillRect(0,0,off.width,off.height);
+  const p = patternSelect.value;
+  if (!p) return;
+
+  // helper to create contrast color
+  function contrastColor(col, amt=0.35){
+    // simple approach: convert hex -> rgb -> lighten/darken
+    const c = col.replace('#','');
+    const r = parseInt(c.substring(0,2),16), g = parseInt(c.substring(2,4),16), b = parseInt(c.substring(4,6),16);
+    const mix = (x) => Math.round(Math.min(255, Math.max(0, x + (255 - x) * amt)));
+    return `rgba(${mix(r)},${mix(g)},${mix(b)},0.9)`;
+  }
+
+  if (p === 'stripes'){
+    offCtx.fillStyle='rgba(255,255,255,0.22)';
+    for (let x=-50;x<off.width;x+=28) offCtx.fillRect(x,0,12,off.height);
+  } else if (p === 'horizontal'){
+    offCtx.fillStyle='rgba(255,255,255,0.20)';
+    for (let y=-20;y<off.height;y+=22) offCtx.fillRect(0,y,off.width,10);
+  } else if (p === 'polka'){
+    offCtx.fillStyle='rgba(255,255,255,0.28)';
+    const gap = Math.round(Math.max(18, off.width / 18));
+    const r = Math.round(Math.max(4, gap * 0.25));
+    for (let y=gap/2; y<off.height+gap; y+=gap) {
+      for (let x=gap/2; x<off.width+gap; x+=gap){
+        offCtx.beginPath(); offCtx.arc(x+((y/gap)%2?gap/2:0), y, r, 0, Math.PI*2); offCtx.fill();
+      }
+    }
+  } else if (p === 'checkered'){
+    const size = Math.round(Math.max(18, off.width / 14));
+    for (let y=0;y<off.height;y+=size){
+      for (let x=0;x<off.width;x+=size){
+        const on = ((Math.floor(x/size) + Math.floor(y/size)) % 2) === 0;
+        offCtx.fillStyle = on ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.02)';
+        offCtx.fillRect(x,y,size,size);
+      }
+    }
+  } else if (p === 'flowers'){
+    const fg = contrastColor(hex, 0.45);
+    const center = 'rgba(255,230,120,0.95)';
+    const spacing = Math.max(36, Math.round(off.width / 10));
+    for (let y=spacing/2; y<off.height+spacing; y+=spacing){
+      for (let x=spacing/2; x<off.width+spacing; x+=spacing){
+        drawFlower(offCtx, x + ((y/spacing)%2? spacing/6:0), y, spacing*0.28, fg, center);
+      }
+    }
+  } else if (p === 'leaves'){
+    const fg = 'rgba(45,100,50,0.85)';
+    const spacing = Math.max(30, Math.round(off.width / 12));
+    for (let y=spacing/2; y<off.height+spacing; y+=spacing){
+      for (let x=spacing/2; x<off.width+spacing; x+=spacing){
+        drawLeaf(offCtx, x + ((y/spacing)%2? spacing/8:0), y, spacing*0.45, fg);
+      }
+    }
+  } else if (p === 'stars'){
+    const fg = 'rgba(255,255,255,0.9)';
+    const spacing = Math.max(28, Math.round(off.width / 12));
+    for (let y=spacing/2; y<off.height+spacing; y+=spacing){
+      for (let x=spacing/2; x<off.width+spacing; x+=spacing){
+        const s = spacing * (0.16 + ( (x+y) % 5 ) * 0.02);
+        drawStar(offCtx, x + ((y/spacing)%2? spacing/6:0), y, s, s*0.5, 5, fg);
+      }
+    }
+  } else if (p === 'hearts'){
+    const fg = 'rgba(255,120,150,0.92)';
+    const spacing = Math.max(30, Math.round(off.width / 10));
+    for (let y=spacing/2; y<off.height+spacing; y+=spacing){
+      for (let x=spacing/2; x<off.width+spacing; x+=spacing){
+        const s = spacing * 0.26;
+        drawHeart(offCtx, x + ((y/spacing)%2? spacing/8:0), y - s*0.2, s, fg);
+      }
+    }
+  }
+}
+
+/* draw logo (now independent of pattern selection) */
+function drawLogoOnCtx(ctxTarget){
+  if (!logo.visible || !logo.img) return;
+  const cw = canvas.width;
+  const logoW = cw * logo.scale;
+  const aspect = logo.baseH / logo.baseW;
+  const logoH = logoW * aspect;
+  const x = logo.x - logoW/2, y = logo.y - logoH/2;
+  ctxTarget.save();
+  ctxTarget.drawImage(logo.img, x, y, logoW, logoH);
+
+  if (logo.hover || logo.dragging || logo.resizing){
+    ctxTarget.strokeStyle = 'rgba(0,0,0,0.35)';
+    ctxTarget.lineWidth = 2;
+    ctxTarget.setLineDash([6,4]);
+    ctxTarget.strokeRect(x-6, y-6, logoW+12, logoH+12);
+  }
+
+  // invisible handle bounds for hit testing (not drawn)
+  const handleSize = Math.max(10, Math.round(Math.min(canvas.width, canvas.height) * 0.025));
+  const hx = x + logoW + 8;
+  const hy = y + logoH + 8;
+  logo._handle = { x: hx - handleSize/2, y: hy - handleSize/2, w: handleSize, h: handleSize };
+
+  // delete button visible only on hover
+  if (logo.hover){
+    const delSize = Math.max(14, Math.round(Math.min(canvas.width, canvas.height) * 0.035));
+    const dx = x + logoW - delSize/2;
+    const dy = y - delSize/2;
+    ctxTarget.beginPath();
+    ctxTarget.fillStyle = 'rgba(0,0,0,0.8)';
+    ctxTarget.arc(dx + delSize/2, dy + delSize/2, delSize/2, 0, Math.PI*2);
+    ctxTarget.fill();
+    ctxTarget.strokeStyle = 'white';
+    ctxTarget.lineWidth = 2;
+    ctxTarget.beginPath();
+    ctxTarget.moveTo(dx + delSize*0.33, dy + delSize*0.33);
+    ctxTarget.lineTo(dx + delSize*0.67, dy + delSize*0.67);
+    ctxTarget.moveTo(dx + delSize*0.67, dy + delSize*0.33);
+    ctxTarget.lineTo(dx + delSize*0.33, dy + delSize*0.67);
+    ctxTarget.stroke();
+    logo._delBtn = { x: dx, y: dy, w: delSize, h: delSize };
+  } else {
+    logo._delBtn = null;
+  }
+
+  ctxTarget.restore();
+}
+
+/* render */
+function renderFinal(){
+  if (!processedMaskCanvas.width) return;
+  paintFillToOff(colorInput.value);
+
+  const tmp = document.createElement('canvas');
+  tmp.width = off.width; tmp.height = off.height;
+  const tctx = tmp.getContext('2d');
+
+  tctx.clearRect(0,0,tmp.width,tmp.height);
+  tctx.drawImage(off,0,0);
+
+  tctx.globalCompositeOperation = 'destination-in';
+  tctx.drawImage(processedMaskCanvas,0,0);
+  tctx.globalCompositeOperation = 'source-over';
+
+  // draw into visible canvas at full internal resolution; the CSS clamps visual size
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(tmp,0,0,canvas.width,canvas.height);
+
+  if (shading.complete) ctx.drawImage(shading,0,0,canvas.width,canvas.height);
+
+  drawLogoOnCtx(ctx);
+}
+
+/* ---------- events ---------- */
+colorInput.addEventListener('input', renderFinal);
+patternSelect.addEventListener('change', ()=> {
+  // pattern selection is independent from logo now
+  renderFinal();
+});
+shirtRandom.addEventListener('click', ()=> {
+  const c='#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0');
+  colorInput.value = c; renderFinal();
+});
+resetShirt.addEventListener('click', ()=> {
+  colorInput.value = '#5C4033'; patternSelect.value = ''; renderFinal();
+});
+
+rawMask.onload = () => { buildProcessedMaskFromImage(rawMask); renderFinal(); };
+shading.onload = renderFinal;
+
+/* ---------- logo load / apply / UI updates ---------- */
+function loadImageFromSrc(srcOrFile){
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    if (srcOrFile instanceof File){
+      const reader = new FileReader();
+      reader.onload = e => img.src = e.target.result;
+      reader.onerror = rej;
+      reader.readAsDataURL(srcOrFile);
+    } else { img.src = srcOrFile; }
+    img.onload = () => res(img);
+    img.onerror = (e) => rej(e);
+  });
+}
+
+async function applyLogo(srcOrFile){
+  try {
+    const img = await loadImageFromSrc(srcOrFile);
+    logo.img = img; logo.baseW = img.naturalWidth; logo.baseH = img.naturalHeight;
+    logo.scale = Math.min(0.35, (canvas.width * 0.22) / Math.max(logo.baseW, logo.baseH));
+    logo.x = canvas.width/2; logo.y = canvas.height * 0.34;
+    logo.visible = true; logo.hover = false; logo.resizing = false; logo.dragging = false;
+    logo._handle = null; logo._delBtn = null;
+    // file name display: show only filename (no px units)
+    if (typeof srcOrFile === 'string') {
+      // remote URL, show last path segment
+      const parts = srcOrFile.split('/'); fileNameEl.textContent = parts[parts.length-1] || '';
+    } else if (srcOrFile instanceof File) {
+      fileNameEl.textContent = srcOrFile.name;
+    }
+    // show compact logo info: percentage only (no px × px)
+    logoInfo.style.display = 'block';
+    logoInfo.textContent = `Logo: ${Math.round(logo.scale*100)}%`;
+    logoHint.style.display = 'block';
+    renderFinal();
+  } catch (e) {
+    console.error('logo load failed', e);
+    openMessageModal({ title:'Logo error', html:'<div>Could not load logo image.</div>', actions:[{label:'OK'}], autoClose:3000 });
+  }
+}
+
+/* file input: compact */
+logoFileInput.addEventListener('change', (ev)=>{
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  fileNameEl.textContent = f.name; applyLogo(f); logoFileInput.value = '';
+});
+
+/* helper for logo info updates */
+function updateLogoInfo(){
+  if (!logo.visible || !logo.img) { logoInfo.style.display='none'; logoHint.style.display='none'; fileNameEl.textContent=''; return; }
+  logoInfo.style.display='block';
+  logoInfo.textContent = `Logo: ${Math.round(logo.scale*100)}% — pos (${Math.round(logo.x)},${Math.round(logo.y)})`;
+  logoHint.style.display='block';
+}
+
+/* pointer utilities */
+function getCanvasCoords(clientX, clientY){
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+}
+function pointInLogo(px, py){
+  if (!logo.visible || !logo.img) return false;
+  const cw = canvas.width; const logoW = cw * logo.scale; const logoH = logoW * (logo.baseH / logo.baseW);
+  const x0 = logo.x - logoW/2, y0 = logo.y - logoH/2;
+  return px >= x0 && px <= x0 + logoW && py >= y0 && py <= y0 + logoH;
+}
+function pointInHandle(px, py){ if (!logo._handle) return false; return px >= logo._handle.x && px <= logo._handle.x + logo._handle.w && py >= logo._handle.y && py <= logo._handle.y + logo._handle.h; }
+function pointInDel(px, py){ if (!logo._delBtn) return false; return px >= logo._delBtn.x && px <= logo._delBtn.x + logo._delBtn.w && py >= logo._delBtn.y && py <= logo._delBtn.y + logo._delBtn.h; }
+
+/* pointer events for logo (now independent of selected pattern) */
+canvas.addEventListener('pointerdown', (ev)=>{
+  if (!logo.visible) return;
+  const {x,y} = getCanvasCoords(ev.clientX, ev.clientY);
+
+  if (pointInDel(x,y)){
+    logo.visible = false; logo.img = null; logo._handle = null; logo._delBtn = null;
+    updateLogoInfo(); renderFinal(); return;
+  }
+
+  if (pointInHandle(x,y)){
+    logo.resizing = true;
+    const dx = x - logo.x, dy = y - logo.y;
+    logo.initialDist = Math.hypot(dx, dy);
+    logo.initialScale = logo.scale;
+    canvas.setPointerCapture(ev.pointerId); ev.preventDefault(); return;
+  }
+
+  if (pointInLogo(x,y)){
+    logo.dragging = true;
+    logo.dragOffsetX = x - logo.x; logo.dragOffsetY = y - logo.y;
+    canvas.setPointerCapture(ev.pointerId); ev.preventDefault(); return;
+  }
+});
+
+canvas.addEventListener('pointermove', (ev)=>{
+  const {x,y} = getCanvasCoords(ev.clientX, ev.clientY);
+  const hover = pointInLogo(x,y) || pointInHandle(x,y) || (logo._delBtn && pointInDel(x,y));
+  if (hover !== logo.hover){ logo.hover = hover; renderFinal(); }
+
+  if (logo.resizing){
+    const dx = x - logo.x, dy = y - logo.y;
+    const dist = Math.hypot(dx,dy);
+    if (logo.initialDist > 0){
+      const factor = dist / logo.initialDist;
+      logo.scale = Math.max(0.03, Math.min(2, logo.initialScale * factor));
+      updateLogoInfo(); renderFinal();
+    }
+    return;
+  }
+
+  if (logo.dragging){
+    logo.x = x - logo.dragOffsetX; logo.y = y - logo.dragOffsetY;
+    const cw = canvas.width; const logoW = cw * logo.scale; const logoH = logoW * (logo.baseH / logo.baseW);
+    logo.x = Math.max(logoW/2, Math.min(canvas.width - logoW/2, logo.x));
+    logo.y = Math.max(logoH/2, Math.min(canvas.height - logoH/2, logo.y));
+    updateLogoInfo(); renderFinal();
+  }
+});
+
+document.getElementById('checkoutBtn').addEventListener('click', ()=> console.log('Checkout clicked'));
+
+canvas.addEventListener('pointerup', (ev)=>{
+  if (logo.resizing){ logo.resizing = false; try{ canvas.releasePointerCapture(ev.pointerId);}catch(e){} updateLogoInfo(); renderFinal(); return; }
+  if (logo.dragging){ logo.dragging = false; try{ canvas.releasePointerCapture(ev.pointerId);}catch(e){} updateLogoInfo(); renderFinal(); return; }
+});
+canvas.addEventListener('pointercancel', ()=> { logo.resizing=false; logo.dragging=false; updateLogoInfo(); renderFinal(); });
+
+/* wheel resize when hovering logo/handle/delete */
+canvas.addEventListener('wheel', (ev)=>{
+  const {x,y} = getCanvasCoords(ev.clientX, ev.clientY);
+  if (!logo.visible) return;
+  if (!(pointInLogo(x,y) || pointInHandle(x,y) || (logo._delBtn && pointInDel(x,y)))) return;
+  ev.preventDefault();
+  const step = ev.deltaY > 0 ? 0.95 : 1.05;
+  logo.scale = Math.max(0.03, Math.min(2, logo.scale * step));
+  updateLogoInfo(); renderFinal();
+}, { passive:false });
+
+/* ---------- Drag & Drop for jeans & cart (unchanged) ---------- */
+const pantsCollection = document.getElementById('pantsCollection');
+const jeansSlot = document.getElementById('jeansSlot');
+const placedJeans = document.getElementById('placedJeans');
+const removeJeansBtn = document.getElementById('removeJeansBtn');
+const addJeansToCartBtn = document.getElementById('addJeansToCartBtn');
+let currentPlacedJeansSrc = null;
+
+document.querySelectorAll('.pant-thumb').forEach(thumb=>{
+  thumb.addEventListener('dragstart', (ev)=>{
+    const src = thumb.dataset.src || thumb.querySelector('img').src;
+    ev.dataTransfer.setData('text/plain', src);
+    const img = thumb.querySelector('img');
+    if (img) ev.dataTransfer.setDragImage(img, img.width/2, img.height/2);
+  });
+});
+placedJeans.addEventListener('dragstart', (ev)=>{
+  if (!currentPlacedJeansSrc) { ev.preventDefault(); return; }
+  ev.dataTransfer.setData('text/plain', currentPlacedJeansSrc);
+});
+document.getElementById('pantsCollection').addEventListener('dragover', ev=> ev.preventDefault());
+document.getElementById('pantsCollection').addEventListener('drop', ev=>{
+  ev.preventDefault();
+  const src = ev.dataTransfer.getData('text/plain');
+  if (src && src === currentPlacedJeansSrc){ clearJeansSlot(); }
+});
+jeansSlot.addEventListener('dragover', ev=> { ev.preventDefault(); jeansSlot.classList.add('dragover'); });
+jeansSlot.addEventListener('dragleave', ev=> { jeansSlot.classList.remove('dragover'); });
+jeansSlot.addEventListener('drop', ev=>{
+  ev.preventDefault();
+  jeansSlot.classList.remove('dragover');
+  const src = ev.dataTransfer.getData('text/plain');
+  if (!src) return;
+  placeJeans(src);
+});
+function placeJeans(src){
+  currentPlacedJeansSrc = src;
+  placedJeans.src = src;
+  placedJeans.style.display = 'block';
+  jeansSlot.querySelector('.small-muted') && (jeansSlot.querySelector('.small-muted').style.display = 'none');
+  const controls = jeansSlot.querySelector('.slot-controls');
+  if (controls) controls.style.display = 'flex';
+}
+function clearJeansSlot(){
+  currentPlacedJeansSrc = null;
+  placedJeans.src = '';
+  placedJeans.style.display = 'none';
+  jeansSlot.querySelector('.small-muted') && (jeansSlot.querySelector('.small-muted').style.display = 'block');
+  const controls = jeansSlot.querySelector('.slot-controls');
+  if (controls) controls.style.display = 'none';
+}
+removeJeansBtn.addEventListener('click', ()=> clearJeansSlot());
+addJeansToCartBtn.addEventListener('click', ()=> {
+  if (!currentPlacedJeansSrc) {
+    openMessageModal({ title:'No Jeans', html:'<div>Please place jeans in the slot before adding to cart.</div>', actions:[{label:'OK'}], autoClose:3000 });
+    return;
+  }
+  addItemToCart({ type:'jeans', title:'Jeans', price:29.99, src:currentPlacedJeansSrc, size:'M', qty:1 });
+  openMessageModal({ title:'Added to Cart', html:'<div>Jeans added to cart.</div>', actions:[{label:'Continue'}], autoClose:2000 });
+});
+
+/* CART: localStorage + render */
+const CART_KEY = 'custom_cart_v1';
+let cart = [];
+function saveCart(dontRender=false){ localStorage.setItem(CART_KEY, JSON.stringify(cart)); if(!dontRender) renderCart(); }
+function loadCart(){ try{ cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]'); if(!Array.isArray(cart)) cart=[];}catch(e){cart=[]} renderCart(); }
+function sameItem(a,b){ return a.type===b.type && a.title===b.title && a.size===b.size && a.src===b.src; }
+function addItemToCart(item){ item.qty = Math.max(1, parseInt(item.qty)||1); item.price = Number(item.price)||0; const idx = cart.findIndex(c=>sameItem(c,item)); if(idx>=0) cart[idx].qty = (cart[idx].qty||0)+item.qty; else cart.push(item); saveCart(); }
+function removeItem(index){ if(index<0||index>=cart.length) return; cart.splice(index,1); saveCart(); }
+function updateItem(index, patch){ if(index<0||index>=cart.length) return; cart[index] = {...cart[index], ...patch}; cart[index].qty = Math.max(1, parseInt(cart[index].qty)||1); saveCart(); }
+
+function escapeHtml(s){ return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;'); }
+
+function renderCart(){
+  cartList.innerHTML = '';
+  if (!cart.length){
+    cartList.innerHTML = '<div class="empty-cart">Your cart is empty</div>';
+    cartCount.textContent = '0';
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  let total = 0;
+
+  cart.forEach((it, idx) => {
+    const el = document.createElement('div');
+    el.className = 'cart-item';
+    el.dataset.idx = idx;
+
+    // build inner HTML for each item using minus/plus qty controls
+    el.innerHTML = `
+      <img class="thumb" src="${it.src}" alt="${escapeHtml(it.title)}" />
+      <div class="meta">
+        <div class="title">
+          ${escapeHtml(it.title)} ${it.type==='shirt'?'(custom)':''}
+        </div>
+        <div class="price">₨ ${Number(it.price).toFixed(2)}</div>
+        <div class="controls">
+          <button class="qty-btn minus-btn" aria-label="Decrease quantity">−</button>
+          <div class="qty-display">${it.qty}</div>
+          <button class="qty-btn plus-btn" aria-label="Increase quantity">+</button>
+          <button class="remove-btn" style="margin-left:8px;">Remove</button>
+        </div>
+      </div>
+    `;
+    frag.appendChild(el);
+
+    total += Number(it.price) * Number(it.qty);
+  });
+
+  // add items to cart list
+  cartList.appendChild(frag);
+  cartCount.textContent = String(cart.length);
+
+  // optionally show a cart total area (if not already shown elsewhere)
+  // we’ll display below the list, before existing footer
+  let existingTotalEl = document.getElementById('cartTotalDisplay');
+  if (!existingTotalEl) {
+    existingTotalEl = document.createElement('div');
+    existingTotalEl.id = 'cartTotalDisplay';
+    existingTotalEl.style.fontWeight = '700';
+    existingTotalEl.style.margin = '8px 0';
+    existingTotalEl.style.fontSize = '15px';
+    cartList.parentElement.insertBefore(existingTotalEl, cartList.nextSibling);
+  }
+  existingTotalEl.textContent = `Cart Total: ₨ ${total.toFixed(2)}`;
+}
+
+
+ /* cart interactions */
+cartList.addEventListener('click', (ev)=>{ const btn = ev.target.closest('.remove-btn'); if(btn){ const itemEl = btn.closest('.cart-item'); const idx = parseInt(itemEl?.dataset?.idx); if(!Number.isNaN(idx)) removeItem(idx); }});
+cartList.addEventListener('change', (ev)=>{ const sel = ev.target.closest('.size-select'); if(sel){ const itemEl = sel.closest('.cart-item'); const idx = parseInt(itemEl?.dataset?.idx); if(!Number.isNaN(idx)) updateItem(idx, { size: sel.value }); }});
+cartList.addEventListener('input', (ev)=>{ const inp = ev.target.closest('.qty-input'); if(inp){ const itemEl = inp.closest('.cart-item'); const idx = parseInt(itemEl?.dataset?.idx); if(!Number.isNaN(idx)){ const val = Math.max(1, parseInt(inp.value)||1); updateItem(idx, { qty: val }); }}});
+// Qty buttons
+cartList.addEventListener('click', (ev) => {
+  const minus = ev.target.closest('.minus-btn');
+  const plus = ev.target.closest('.plus-btn');
+
+  if (minus || plus) {
+    const itemEl = (minus || plus).closest('.cart-item');
+    const idx = parseInt(itemEl?.dataset?.idx);
+    if (Number.isNaN(idx)) return;
+
+    const delta = plus ? 1 : -1;
+    const currentQty = cart[idx].qty || 1;
+    const newQty = Math.max(1, currentQty + delta);
+    updateItem(idx, { qty: newQty });
+  }
+});
+
+
+/* Add shirt to cart (capture canvas) */
+document.getElementById('addShirtToCart').addEventListener('click', async ()=>{
+  try {
+    renderFinal();
+    if (canvas.width === 0 || canvas.height === 0) { openMessageModal({ title:'Render error', html:'<div>Canvas is empty — shirt not rendered.</div>', actions:[{label:'OK'}]}); return; }
+    const data = canvas.toDataURL('image/png');
+    if (!data || data.length < 50) { openMessageModal({ title:'Error', html:'<div>Shirt image is empty — render failed.</div>', actions:[{label:'OK'}]}); return; }
+    addItemToCart({ type:'shirt', title:'Custom Shirt', price:39.99, src:data, size:'M', qty:1 });
+    openMessageModal({
+      title:'Added to Cart',
+      html:'<div>Custom shirt added to cart.</div>',
+      actions:[
+        { label:'View Cart', primary:true, onClick: ()=> { showCheckoutContent(); checkoutModal.classList.add('open'); } },
+        { label:'Continue' }
+      ],
+      autoClose:0
+    });
+  } catch (err){ console.error(err); openMessageModal({ title:'Error', html:'<div>Error capturing shirt image.</div>', actions:[{label:'OK'}] }); }
+});
+
+/* checkout content builder */
+function showCheckoutContent(){
+  const content = document.getElementById('checkoutContent');
+  if (!cart.length) { content.innerHTML = '<div>Your cart is empty</div>'; return; }
+  let html = '<div>';
+  cart.forEach(it=>{
+    html += `<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+      <img src="${it.src}" style="width:48px;height:48px;object-fit:cover;border-radius:6px">
+      <div><div style="font-weight:600">${escapeHtml(it.title)}</div>
+      <div class="small-muted">${it.qty} × ₨ ${Number(it.price).toFixed(2)} — ${escapeHtml(it.size)}</div></div>
+    </div>`;
+  });
+  const total = cart.reduce((s,i)=>s + Number(i.price)*Number(i.qty), 0);
+  html += `<div style="font-weight:700;margin-top:8px">Total: ₨ ${total.toFixed(2)}</div></div>`;
+  content.innerHTML = html;
+}
+
+/* checkout UI actions */
+checkoutBtn.addEventListener('click', ()=> {
+  if (!cart.length) { openMessageModal({ title:'Cart is empty', html:'<div>Your cart is empty. Add items to continue to checkout.</div>', actions:[{label:'OK'}], autoClose:2500 }); return; }
+  showCheckoutContent();
+  checkoutModal.classList.add('open');
+});
+modalClose.addEventListener('click', ()=> checkoutModal.classList.remove('open'));
+confirmCheckout.addEventListener('click', ()=> {
+  openMessageModal({ title:'Payment Confirmed', html:'<div>Demo checkout confirmed.</div>', actions:[{label:'Done', primary:true, onClick: ()=> { cart=[]; saveCart(); checkoutModal.classList.remove('open'); }}],	autoClose:0 });
+});
+
+/* message modal helper */
+function openMessageModal({ title='Notice', html='', actions=[], autoClose=0 } = {}){
+  messageModal.querySelector('h3').textContent = title;
+  messageModalContent.innerHTML = html;
+  messageModalActions.innerHTML = '';
+  actions.forEach(a=>{
+    const btn = document.createElement('button');
+    btn.textContent = a.label || 'OK';
+    btn.style.padding='8px 12px'; btn.style.borderRadius='8px'; btn.style.border='1px solid #ddd';
+    btn.style.background = a.primary ? '#111' : '#fff';
+    btn.style.color = a.primary ? '#fff' : '#111';
+    btn.addEventListener('click', ()=> { if (typeof a.onClick === 'function') a.onClick(); closeMessageModal(); });
+    messageModalActions.appendChild(btn);
+  });
+  messageModal.classList.add('open'); messageModal.setAttribute('aria-hidden','false');
+  if (autoClose>0) setTimeout(closeMessageModal, autoClose);
+}
+function closeMessageModal(){ messageModal.classList.remove('open'); messageModal.setAttribute('aria-hidden','true'); }
+messageModal.addEventListener('click', (ev)=> { if (ev.target === messageModal) closeMessageModal(); });
+
+/* Init bootstrap */
+logoPanel.style.display = 'flex';
+if (rawMask.complete) { buildProcessedMaskFromImage(rawMask); renderFinal(); }
+if (shading.complete) renderFinal();
+loadCart();
+
+/* Expose applyLogo for programmatic presets */
+window.applyLogo = applyLogo;
+window.__app = { renderFinal, logo };
+
+</script>
+</body>
+</html>

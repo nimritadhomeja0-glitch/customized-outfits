@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fullscreen Scroll Videos</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Playfair+Display:wght@700&family=Inter:wght@400;500;600&display=swap');
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: 'Inter', sans-serif;
+        }
+        .container {
+            
+            scroll-snap-type: y mandatory; 
+          /*  overflow-y: scroll;
+            scroll-behavior: smooth;*/
+        }
+
+        section {
+            width: 100vw;
+            height: 100vh;
+            scroll-snap-align: start;
+            position: relative;
+           /* overflow: hidden;*/
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .center-text{
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 8rem;
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            text-shadow: 0 0 5px #000;
+            letter-spacing: 2px;
+        }
+
+        .spring .center-text { color: #FFFAF0; }
+        .autumn .center-text { color: #FFD580; }
+        .winter .center-text { color: #AEEEEE; }
+        .summer .center-text { color: #FFD700; }
+
+        .navbar {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translate(-50%, -120%);
+            opacity: 0;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 8px 18px;
+            background: rgba(255,255,255,0.06);
+            backdrop-filter: blur(8px) saturate(120%);
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(2,8,23,0.55);
+            transition: transform 0.35s cubic-bezier(.2,.9,.2,1), opacity 0.35s ease, background 0.25s ease;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+        }
+
+        /* Show state for the navbar */
+        .navbar.show {
+            transform: translate(-50%, 0);
+            opacity: 1;
+            top: 20px;
+        }
+                
+        .logo {
+            height: 44px;
+            width: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+            background: rgba(255,255,255,0.02);
+            padding: 4px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 18px;
+            align-items: center;
+            margin-left: 6px;
+        }
+
+        .nav-links a {
+            color: #fff;
+            text-decoration: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease;
+            font-size: 1rem;
+            letter-spacing: 0.6px;
+        }
+
+        .nav-links a:hover {
+            transform: translateY(-3px);
+            background: linear-gradient(90deg, rgba(255,215,0,0.95), rgba(255,165,0,0.9));
+            color: #111;
+            box-shadow: 0 8px 20px rgba(255,165,0,0.12);
+        }
+
+        .nav-links a.active {
+            background: linear-gradient(90deg, rgba(255,215,0,0.98), rgba(255,140,0,0.95));
+            color: #111;
+            box-shadow: 0 10px 28px rgba(255,165,0,0.14);
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 720px) {
+            .navbar {
+                left: 12px;
+                right: 12px;
+                transform: translateY(-120%);
+                width: auto;
+                padding: 8px 12px;
+            }
+            .navbar.show { transform: translateY(0); }
+            .nav-links { gap: 10px; }
+            .nav-links a { padding: 7px 8px; font-size: 0.95rem; }
+        }
+
+        @keyframes gradientMove {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+        .second {
+            width: 100%;
+            background: linear-gradient(270deg, #e5e9e5, #7d5f52);
+            padding: 60px 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 40px;
+            margin-bottom: 30px;
+        }
+        .second img {
+            width: 60%;
+            height: 400px;
+            object-fit: contain;
+            border-radius: 20px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.4);
+        }
+
+        .second img:hover {
+            width: 45%;
+            height: 400px;
+            transform: scale(1.05);
+        }
+
+         .stack-container {
+            background-image: url('stackbackground.gif');
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 60px 20px;
+            min-height: 100vh;
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+            perspective: 1000px;
+        }
+        @keyframes gradientMove {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+        .card-stack {
+            position: relative;
+            width: 320px;
+            height: 400px;
+        }
+
+        .card {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 1px solid #000;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .card:nth-child(1) {
+            z-index: 4;
+            transform: translate(0, 0);
+            background: linear-gradient(270deg, #e5e9e5 0%, RGB(255, 204, 188) 100%); /* Spring - same colors, angle 270deg */
+        }
+
+        .card:nth-child(2) {
+            z-index: 3;
+            transform: translate(8px, -8px);
+            opacity: 0.9;
+            background: linear-gradient(270deg, #ebe8d7 0%, RGB(128, 29, 29) 100%); /* Autumn - same colors, angle 270deg */
+        }
+
+        .card:nth-child(3) {
+            z-index: 2;
+            transform: translate(16px, -16px);
+            opacity: 0.8;
+            background: linear-gradient(270deg, #ecf1f1 0%, RGB(192, 192, 192) 100%); /* Winter - same colors, angle 270deg */
+        }
+
+        .card:nth-child(4) {
+            z-index: 1;
+            transform: translate(24px, -24px);
+            opacity: 0.7;
+            background: linear-gradient(270deg, #ebeae6 0%,RGB(255, 159, 64) 100%); /* Summer - same colors, angle 270deg */
+        }
+
+        .card:hover {
+            transform: translate(0, -4px) !important;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+        .card-content {
+            
+           display: flex;
+            justify-content: center;
+            align-items: center;
+            flex: 1;
+            font-size: 20px;
+            color: #333;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            font-family: 'Inter', sans-serif;
+            font-size: 16px;
+            font-weight: 400;
+        }
+
+        .card-footer {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .card-refresh-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #000;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s ease, background 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .card-refresh-btn:hover {
+            transform: rotate(180deg);
+            background: #333;
+        }
+
+        .card-refresh-icon {
+            width: 16px;
+            height: 16px;
+            border: 2px solid white;
+            border-top-color: transparent;
+            border-radius: 50%;
+        }
+        .shop-now-button {
+            position: absolute; /* Position relative to section */
+            top: 65%;           /* Below the center-text */
+            left: 50%;
+            transform: translateX(-50%);
+            display: inline-block;
+            padding: 12px 25px;
+            background: white;
+            color: black;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            text-decoration: none;
+            cursor: pointer;
+            font-size: 16px;
+            border-radius: 6px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.4);
+            z-index: 10;        /* Make sure it’s above video */
+        }
+
+        .shop-now-button .arrow {
+            margin-left: 8px;
+            font-size: 18px;
+        }
+
+
+        .footer {
+            background-color: #fff;
+            padding: 60px 10%;
+            border-top: 1px solid #eee;
+        }
+        .footer-bottom {
+            text-align: left;
+            margin-top: 40px;
+            font-size: 13px;
+            color: #555;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 400;
+        }
+            .footer-container {
+            display: flex;
+            flex-wrap: wrap;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 40px;
+            }
+
+            .footer-section h3 {
+            font-size: 13px;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            color: #111;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            }
+
+            .footer-section p {
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 20px;
+            line-height: 1.6;
+            font-family: 'Inter', sans-serif;
+            font-weight: 400;
+            }
+
+            .footer-section ul {
+            list-style: none;
+            }
+
+            .footer-section ul li {
+            margin-bottom: 10px;
+            }
+
+            .footer-section ul li a {
+            text-decoration: none;
+            color: #555;
+            font-size: 14px;
+            transition: color 0.3s;
+            }
+
+            .footer-section ul li a:hover {
+            color: #000;
+            }
+
+            .footer-bottom a {
+            text-decoration: none;
+            color: #555;
+            font-weight: 500;
+            }
+            .footer-bottom a:hover {
+                        color: #000;
+            }
+                    .footer-section details {
+            margin-bottom: 10px;
+        }
+
+        .footer-section summary {
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .footer-section summary:hover {
+            color: #000;
+        }
+
+        .footer-section summary a {
+            text-decoration: none;
+            color: #555;
+            font-size: 14px;
+        }
+
+        .footer-section summary a:hover {
+            color: #000;
+        }
+        .footer-section details p {
+            margin: 10px 0 0 0;
+            padding: 10px 0;
+            font-size: 13px;
+            color: #666;
+            line-height: 1.5;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        /* Season Button Styles */
+        .runway-wrapper {
+            position: relative;
+            width: 100%;
+            height: 350px;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #e0d7ce, #cdc4bb);
+            border-top: 3px solid #b3a79c;
+            border-bottom: 3px solid #b3a79c;
+            transition: background 0.5s ease, border-color 0.4s ease;
+            margin: 0 auto; 
+            max-width: 100%;
+        }
+        .runway-wrapper.spring {
+            background: linear-gradient(to bottom, #eaf7ee, #d6efe4);
+            border-color: #bfe6c8;
+        }
+        .runway-wrapper.summer {
+            background: linear-gradient(to bottom, #fff8e6, #F7DDE2);
+            border-color: #f2d38a;
+        }
+        .runway-wrapper.autumn {
+            background: linear-gradient(to bottom, #f8efe6, #e6c9b0);
+            border-color: #cfa07a;
+                }
+        .runway-wrapper.winter {
+            background: linear-gradient(to bottom, #eef6fb, #c0c0c0);
+            border-color: #b7cfe4;
+        }
+            .season-buttons {
+                display: flex;
+                gap: 12px;
+                margin: 0 auto 40px;
+                background: rgba(0, 0, 0, 0.04);
+                padding: 12px 16px;
+                border-radius: 16px;
+                backdrop-filter: blur(8px);
+                width: fit-content;
+        }
+
+        .season-btn {
+            padding: 10px 22px;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            background: white;
+            color: #222;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            font-size: 14px;
+            letter-spacing: 0.5px;
+            transition: all 0.3s cubic-bezier(0.2, 0.9, 0.2, 1);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            position: relative;
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .season-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .season-btn:hover::before {
+            left: 100%;
+        }
+
+        .season-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+        }
+
+        .season-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .season-btn.active {
+            background: linear-gradient(135deg, #1a1a1a 0%, #4a4a4a 100%);
+            color: white;
+            border-color: #1a1a1a;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+    </style>
+</head>
+
+<body>
+     <div class="navbar" id="navbar">
+         <img src="logo1.jpeg" class="logo" alt="Logo">
+
+        <div class="nav-links" role="navigation" aria-label="Main navigation">
+            <a href="moodboardcopy111.html">Moodboard</a>
+            <a href="personlindex.html">Personalisation</a>
+        </div>
+    </div>
+
+    <div class="container" id="container">
+        <section class="spring">
+            <video src="spring1.mp4" autoplay muted loop></video>
+            <div class="center-text"> SPRING</div>
+        </section>
+
+        <section class="autumn">
+            <video src="autumn1.mp4" autoplay muted loop></video>
+            <div class="center-text"> AUTUMN</div>
+        </section>
+
+        <section class="winter">
+            <video src="wintervideo.mp4" autoplay muted loop></video>
+            <div class="center-text"> WINTER</div>
+        </section>
+
+        <section class="summer" >
+            <video src="summervideo.mp4" autoplay muted loop></video>
+            <div class="center-text"> SUMMER</div>
+        </section>
+    </div>
+    <div class="second">
+        <a href="personlindex.html">
+            <img src="personalization.jpeg" alt="personalisation">
+        </a>
+        <a href="moodboardcopy111.html">
+            <img src="moodboardimage.png" alt="Moodboard">
+        </a>
+            
+    </div>
+    <div class="third slider">
+        <!-- Seasonal Runway Section -->
+        <div style="width: 100%; padding: 40px 20px; background: white;">
+            <h1 style="margin: 0 0 30px 0; font-weight: 700; font-size: 3rem; letter-spacing: -1px; background: linear-gradient(135deg, #1a1a1a 0%, #4a4a4a 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; text-align: center;">Seasonal Runway</h1>
+
+            <div class="season-buttons" id="seasonContainer">
+                <button class="season-btn active" onclick="changeSeason(event, 'spring')">Spring</button>
+                <button class="season-btn" onclick="changeSeason(event, 'summer')">Summer</button>
+                <button class="season-btn" onclick="changeSeason(event, 'autumn')">Autumn</button>
+                <button class="season-btn" onclick="changeSeason(event, 'winter')">Winter</button>
+            </div>
+
+            <div class="runway-wrapper" id="runway" ></div>
+        </div>
+    </div>
+       <!-- stack cards -->
+        <div class="stack-container">
+        <div class="card-stack" id="cardStack">
+            <div class="card" data-gradient="linear-gradient(270deg, #e5e9e5 0%, rgb(255,204,188) 100%)">
+                <div class="card-content">
+                    This season fashion Inspo is specially personalized by you.
+                </div>
+                <div class="card-footer">
+                    <button class="card-refresh-btn" onclick="refreshCards()" title="Refresh cards">
+                        <div class="card-refresh-icon"></div>
+                    </button>
+                </div>
+            </div>
+            <div class="card" data-gradient="linear-gradient(270deg, #ebe8d7 0%, rgb(128,29,29) 100%)">
+                <div class="card-content">
+                    Fashion trends change with each season, bringing new styles and inspirations to refresh your wardrobe.
+                </div>
+                <div class="card-footer">
+                    <button class="card-refresh-btn" onclick="refreshCards()" title="Refresh cards">
+                        <div class="card-refresh-icon"></div>
+                    </button>
+                </div>
+            </div>
+            <div class="card" data-gradient="linear-gradient(270deg, #ecf1f1 0%, rgb(192,192,192) 100%)">
+                <div class="card-content">
+                    Creating a moodboard helps visualize your style preferences and plan your seasonal wardrobe effectively.
+                </div>
+                <div class="card-footer">
+                    <button class="card-refresh-btn" onclick="refreshCards()" title="Refresh cards">
+                        <div class="card-refresh-icon"></div>
+                    </button>
+                </div>
+            </div>
+            <div class="card" data-gradient="linear-gradient(270deg, #ebeae6 0%, rgb(0,180,204) 100%)">
+                <div class="card-content">
+                    Each season brings unique color palettes and textures that can inspire your fashion choices.
+                </div>
+                <div class="card-footer">
+                    <button class="card-refresh-btn" onclick="refreshCards()" title="Refresh cards">
+                        <div class="card-refresh-icon"></div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div class="footer-section">
+                <h3>CUSTOMER CARE</h3>
+                <details>
+                    <summary><a href="#">Contact Us</a></summary>
+                    <p>Reach out to our support team for any inquiries. Available 24/7 to assist you with your questions.</p>
+                </details>
+                <details>
+                    <summary><a href="#">Feedback Survey</a></summary>
+                    <p>Help us improve by sharing your experience. Your feedback is valuable and appreciated.</p>
+                </details>
+                <details>
+                    <summary><a href="#">Privacy Policy</a></summary>
+                    <p>We protect your personal information with industry-standard security measures. Your privacy matters to us.</p>
+                </details>
+                <details>
+                    <summary><a href="#">FAQ's</a></summary>
+                    <p>Find answers to common questions about orders, shipping, and products. Check our comprehensive FAQ section.</p>
+                </details>
+                <details>
+                    <summary><a href="#">Disclaimer</a></summary>
+                    <p>Please review our terms and conditions before making purchases. All content is subject to our disclaimer.</p>
+                </details>
+            </div>
+
+             <div class="footer-section">
+                <h3>INFORMATION</h3>
+                <details>
+                    <summary><a href="#">About Us</a></summary>
+                    <p>Discover our story and mission in sustainable fashion. We're committed to quality and ethical practices.</p>
+                </details>
+                <details>
+                    <summary><a href="#">Shipping and Handling</a></summary>
+                    <p>Fast and reliable delivery to your doorstep. Standard shipping takes 5-7 business days.</p>
+                </details>
+                <details>
+                    <summary><a href="#">Store Locator</a></summary>
+                    <p>Find our nearest physical store location. Visit us to experience our collection in person.</p>
+                </details>
+                <details>
+                    <summary><a href="#">Blogs</a></summary>
+                    <p>Read our latest fashion tips and seasonal trends. Stay updated with styling guides and inspiration.</p>
+                </details>
+                <details>
+                    <summary><a href="#">Fabric Glossary</a></summary>
+                    <p>Learn about different fabrics and their properties. Understand material care and quality standards.</p>
+                </details>
+            </div>
+
+             <div class="footer-bottom">
+            <p>© 2025</p>
+            </div>
+    </div>
+
+    <script src="clothes.js"></script>
+
+    <script>
+        
+        const navbar = document.getElementById("navbar");
+
+        function checkNavbar() {
+            // toggle navbar visibility based on scrollY
+            if (window.scrollY > 100) { 
+                navbar.classList.add("show");
+            } else {
+                navbar.classList.remove("show");
+            }
+        }
+
+        window.addEventListener("scroll", checkNavbar);
+        window.addEventListener("load", checkNavbar); // ensure correct state on load (or after navigation)
+
+         const cardStack = document.getElementById('cardStack');
+
+        function refreshCards() {
+            // Get fresh list of cards
+            const cards = cardStack.querySelectorAll('.card');
+            
+            // Rotate cards by moving the first card to the back
+            const firstCard = cards[0];
+            cardStack.removeChild(firstCard);
+            cardStack.appendChild(firstCard);
+            
+            // Get updated list after DOM change
+            const updatedCards = cardStack.querySelectorAll('.card');
+            
+            // Reset transforms for all cards (do NOT change their background: each card keeps its own color)
+            updatedCards.forEach((card, index) => {
+                if (index === 0) {
+                    card.style.transform = 'translate(0, 0)';
+                    card.style.zIndex = '4';
+                    card.style.opacity = '1';
+                } else if (index === 1) {
+                    card.style.transform = 'translate(8px, -8px)';
+                    card.style.zIndex = '3';
+                    card.style.opacity = '0.9';
+                } else if (index === 2) {
+                    card.style.transform = 'translate(16px, -16px)';
+                    card.style.zIndex = '2';
+                    card.style.opacity = '0.8';
+                } else {
+                    card.style.transform = 'translate(24px, -24px)';
+                    card.style.zIndex = '1';
+                    card.style.opacity = '0.7';
+                }
+            });
+            
+            // Re-attach click handler to the new top card
+            const topCard = updatedCards[0];
+        }
+
+        // Add click handler to top card's learn more arrow on page load
+        function initializeCardHandlers() {
+            const cards = cardStack.querySelectorAll('.card');
+            if (cards.length > 0) {
+                // Apply each card's own gradient (so color travels with the card)
+                cards.forEach(card => {
+                    const g = card.dataset.gradient;
+                    if (g) card.style.background = g;
+                });
+                const topCard = cards[0];
+            }
+        }
+        initializeCardHandlers();
+  // For each season section, add the "SHOP NOW →" button below .center-text
+  document.querySelectorAll('section.spring, section.summer, section.autumn, section.winter').forEach(section => {
+    const seasonName = section.className.split(' ')[0]; // In case multiple classes
+    const seasonCapitalized = seasonName.charAt(0).toUpperCase() + seasonName.slice(1);
+
+    const btn = document.createElement('a');
+    btn.className = 'shop-now-button';
+    btn.href = `moodboardcopy.html?season=${seasonCapitalized}`;
+    btn.setAttribute('aria-label', `Shop ${seasonCapitalized} Wardrobe`);
+    btn.textContent = 'SHOP NOW ';
+
+    const arrow = document.createElement('span');
+    arrow.className = 'arrow';
+    arrow.textContent = '→';
+    btn.appendChild(arrow);
+
+    section.appendChild(btn);
+});
+
+// small helper to mark active nav link
+document.querySelectorAll('.nav-links a').forEach(a => {
+    const href = a.getAttribute('href') || '';
+    const current = location.pathname.split('/').pop();
+
+    // Exact filename match only
+    if (href === current) {
+        a.classList.add('active');
+    }
+});
+
+
+        /* Runway Functionality */
+        function waitForGlobal(name, timeout = 5000) {
+            return new Promise((resolve, reject) => {
+                const start = Date.now();
+                (function check() {
+                    if (window[name] && Array.isArray(window[name])) {
+                        console.log(name + ' found:', window[name]);
+                        return resolve(window[name]);
+                    }
+                    if (Date.now() - start > timeout) {
+                        console.warn(name + ' not found after ' + timeout + 'ms');
+                        return reject(new Error(name + ' not found'));
+                    }
+                    setTimeout(check, 100);
+                })();
+            });
+        }
+
+        const runway = document.getElementById("runway");
+
+        function loadRunwayOutfits(category) {
+            console.log('Loading runway outfits for:', category);
+            
+            if (!window.ALLIMAGES) {
+                console.error('ALLIMAGES is not available. Available globals:', Object.keys(window).filter(k => k.includes('IMAGE') || k.includes('image')));
+                return;
+            }
+
+            if (!Array.isArray(window.ALLIMAGES)) {
+                console.error('ALLIMAGES is not an array:', window.ALLIMAGES);
+                return;
+            }
+
+            const requested = (category || '').toString().toLowerCase().trim();
+            console.log('Looking for category:', requested);
+
+            let group = window.ALLIMAGES.find(item => {
+                return item && item.category && item.category.toString().toLowerCase().trim() === requested;
+            });
+
+            if (!group) {
+                group = window.ALLIMAGES.find(item => {
+                    return item && item.category && item.category.toString().toLowerCase().includes(requested);
+                });
+            }
+
+            let images = [];
+            if (group && Array.isArray(group.src)) {
+                images = group.src.slice();
+                console.log('Found ' + images.length + ' images for ' + category);
+            } else {
+                console.warn('No exact category found for "' + category + ". Showing all images.'");
+                images = window.ALLIMAGES.flatMap(g => Array.isArray(g.src) ? g.src : []);
+            }
+
+            runway.innerHTML = "";
+
+            if (images.length === 0) {
+                console.warn('No images to display');
+                runway.innerHTML = '<p style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #999;">No images found for ' + category + '</p>';
+                return;
+            }
+
+            images.forEach((file, i) => {
+                const img = document.createElement("img");
+                img.src = file;
+                img.classList.add("model");
+                img.alt = `${category} outfit ${i+1}`;
+                img.loading = 'lazy';
+
+                img.style.position = 'absolute';
+                img.style.width = '140px';
+                img.style.maxHeight = '200px';
+                img.style.objectFit = 'contain';
+                img.style.opacity = '0';
+                img.style.left = '-250px';
+                img.style.top = '50%';
+                img.style.transform = 'translateY(-50%)';
+                img.style.pointerEvents = 'none';
+                img.style.animation = `walk 12s linear forwards`;
+                
+                const delaySeconds = i * 1.5;
+                img.style.animationDelay = `${delaySeconds}s`;
+
+                img.onerror = () => {
+                    console.warn('Failed to load image:', file);
+                    img.style.display = 'none';
+                };
+
+                runway.appendChild(img);
+            });
+        }
+
+        function changeSeason(event, seasonName) {
+            console.log('Changing season to:', seasonName);
+            runway.classList.remove('spring','summer','autumn','winter');
+            if (seasonName) runway.classList.add(seasonName.toString().toLowerCase().trim());
+            
+            document.querySelectorAll('.season-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            if (event && event.target) {
+                event.target.classList.add('active');
+            }
+            
+            loadRunwayOutfits(seasonName);
+        }
+
+        /* Initialize runway - Add delay to ensure clothes.js is loaded */
+        setTimeout(() => {
+            console.log('Checking for ALLIMAGES...');
+            console.log('window.ALLIMAGES:', window.ALLIMAGES);
+            
+            if (window.ALLIMAGES && Array.isArray(window.ALLIMAGES)) {
+                console.log('ALLIMAGES found immediately, total items:', window.ALLIMAGES.length);
+                runway.classList.add('spring');
+                changeSeason({target: document.querySelector('.season-btn.active')}, 'spring');
+            } else {
+                console.warn('ALLIMAGES not available, attempting to wait...');
+                waitForGlobal('ALLIMAGES', 8000)
+                    .then(() => {
+                        console.log('ALLIMAGES loaded via waitForGlobal');
+                        runway.classList.add('spring');
+                        changeSeason({target: document.querySelector('.season-btn.active')}, 'spring');
+                    })
+                    .catch(err => {
+                        console.error('Failed to load ALLIMAGES:', err);
+                        console.log('Available window properties:', Object.keys(window).filter(k => k.toUpperCase() === k).slice(0, 20));
+                    });
+            }
+        }, 1000);
+
+        /* Add walk keyframe animation */
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes walk {
+                from { transform: translateX(-220px) translateY(-50%); opacity: 0; }
+                10%  { opacity: 1; }
+                90%  { opacity: 1; }
+                to   { transform: translateX(120vw) translateY(-50%); opacity: 0; }
+            }
+            .runway-wrapper.spring { background: linear-gradient(to bottom, #eaf7ee, #d6efe4); border-color: #bfe6c8; }
+            .runway-wrapper.summer { background: linear-gradient(to bottom, #fff8e6, #F7DDE2); border-color: #f2d38a; }
+            .runway-wrapper.autumn { background: linear-gradient(to bottom, #f8efe6, #e6c9b0); border-color: #cfa07a; }
+            .runway-wrapper.winter { background: linear-gradient(to bottom, #eef6fb, #c0c0c0); border-color: #b7cfe4; }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
